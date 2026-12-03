@@ -5,6 +5,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.3.1.1
     - NIST800-53R5_AC-3
@@ -18,12 +19,27 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.3.1.2
     - NIST800-53R5_AC-3
     - selinux
   block:
+    - name: "1.3.1.2 | AUDIT | Ensure SELinux is not disabled in bootloader configuration | Check for grub defaults"
+      ansible.builtin.stat:
+        path: /etc/default/grub
+      register: discovered_grub_defaults
+
+    - name: "1.3.1.2 | PATCH | Ensure SELinux is not disabled in bootloader configuration | Remove disabling settings"
+      when: discovered_grub_defaults.stat.exists
+      ansible.builtin.replace:
+        path: /etc/default/grub
+        regexp: '[ \t]*\b(?:selinux|enforcing)=0\b'
+        replace: ''
+      notify: Grub update
+
     - name: "1.3.1.2 | PATCH | Ensure SELinux is not disabled in bootloader configuration | Update existing settings"
+      when: discovered_grub_defaults.stat.exists
       ansible.builtin.replace:
         path: /etc/default/grub
         regexp: '^(GRUB_CMDLINE_LINUX="(?:[^"\n]*[ \t])?{{ item.name }}=)(?!{{ item.value }}[ \t"])[^ \t"\n]*'
@@ -34,6 +50,7 @@
       notify: Grub update
 
     - name: "1.3.1.2 | PATCH | Ensure SELinux is not disabled in bootloader configuration | Add missing settings"
+      when: discovered_grub_defaults.stat.exists
       ansible.builtin.replace:
         path: /etc/default/grub
         regexp: '^(GRUB_CMDLINE_LINUX="(?!(?:[^"\n]*[ \t])?{{ item.name }}=)[^"\n]*?)[ \t]*"'
@@ -50,6 +67,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.3.1.3
     - NIST800-53R5_AC-3
@@ -70,6 +88,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.3.1.4
     - NIST800-53R5_AC-3
@@ -83,18 +102,47 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.3.1.5
     - NIST800-53R5_CM-7
   block:
+    - name: "1.3.1.5 | AUDIT | Ensure the SELinux mode is not disabled | Check SELinux is running"
+      ansible.builtin.stat:
+        path: /sys/fs/selinux/enforce
+      register: discovered_selinux_running_1_3_1_5
+
     - name: "1.3.1.5 | PATCH | Ensure the SELinux mode is not disabled | Set config to enforcing if disabled"
       ansible.builtin.replace:
         path: /etc/selinux/config
         regexp: '^SELINUX=disabled'
         replace: 'SELINUX=enforcing'
 
+    - name: "1.3.1.5 | PATCH | Ensure the SELinux mode is not disabled | Flag a relabel on next boot"
+      when:
+        - not system_is_container
+        - not discovered_selinux_running_1_3_1_5.stat.exists
+      ansible.builtin.file:
+        path: /etc/selinux/.autorelabel
+        state: touch
+        owner: root
+        group: root
+        mode: 'u-x,go-wx'
+        access_time: preserve
+        modification_time: preserve
+      register: discovered_selinux_autorelabel_1_3_1_5
+
+    - name: "1.3.1.5 | PATCH | Ensure the SELinux mode is not disabled | Reboot required"
+      when:
+        - not system_is_container
+        - discovered_selinux_autorelabel_1_3_1_5 is changed
+      ansible.builtin.set_fact:
+        change_requires_reboot: true
+
     - name: "1.3.1.5 | PATCH | Ensure the SELinux mode is not disabled | Set running mode to enforcing"
-      when: not system_is_container
+      when:
+        - not system_is_container
+        - discovered_selinux_running_1_3_1_5.stat.exists
       ansible.builtin.command: setenforce 1
       changed_when: false
       failed_when: false
@@ -104,10 +152,16 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - rule_1.3.1.6
     - NIST800-53R5_CM-7
   block:
+    - name: "1.3.1.6 | AUDIT | Ensure the SELinux mode is enforcing | Check SELinux is running"
+      ansible.builtin.stat:
+        path: /sys/fs/selinux/enforce
+      register: discovered_selinux_running_1_3_1_6
+
     - name: "1.3.1.6 | PATCH | Ensure the SELinux mode is enforcing | Set config to enforcing"
       ansible.builtin.lineinfile:
         path: /etc/selinux/config
@@ -115,7 +169,9 @@
         line: 'SELINUX=enforcing'
 
     - name: "1.3.1.6 | PATCH | Ensure the SELinux mode is enforcing | Flag a relabel on next boot"
-      when: not system_is_container
+      when:
+        - not system_is_container
+        - not discovered_selinux_running_1_3_1_6.stat.exists
       ansible.builtin.file:
         path: /etc/selinux/.autorelabel
         state: touch
@@ -124,15 +180,20 @@
         mode: 'u-x,go-wx'
         access_time: preserve
         modification_time: preserve
+      register: discovered_selinux_autorelabel_1_3_1_6
 
     - name: "1.3.1.6 | PATCH | Ensure the SELinux mode is enforcing | Set running mode to enforcing"
-      when: not system_is_container
+      when:
+        - not system_is_container
+        - discovered_selinux_running_1_3_1_6.stat.exists
       ansible.builtin.command: setenforce 1
       changed_when: false
       failed_when: false
 
     - name: "1.3.1.6 | PATCH | Ensure the SELinux mode is enforcing | Reboot required"
-      when: not system_is_container
+      when:
+        - not system_is_container
+        - discovered_selinux_autorelabel_1_3_1_6 is changed
       ansible.builtin.set_fact:
         change_requires_reboot: true
 
@@ -140,6 +201,7 @@
   when: suse16cis_rule_1_3_1_7
   tags:
     - level1-server
+    - automated
     - patch
     - rule_1.3.1.7
     - NIST800-53R5_AC-3
@@ -152,6 +214,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - manual
     - audit
     - rule_1.3.1.8
     - NIST800-53R5_AC-3
@@ -162,7 +225,8 @@
         set -o pipefail
         ps -eZ | grep unconfined_service_t
       changed_when: false
-      failed_when: false
+      check_mode: false
+      failed_when: discovered_unconfined_services.rc not in [ 0, 1 ]
       args:
         executable: "{{ suse16cis_shell_executable }}"
       register: discovered_unconfined_services

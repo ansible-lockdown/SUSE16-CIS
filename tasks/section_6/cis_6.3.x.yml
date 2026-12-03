@@ -7,6 +7,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - aide
     - patch
     - rule_6.3.1
@@ -66,6 +67,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - aide
     - file_integrity
     - patch
@@ -105,6 +107,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - aide
     - file_integrity
     - patch

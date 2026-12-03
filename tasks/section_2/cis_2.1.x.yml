@@ -3,11 +3,11 @@
 - name: "2.1.1 | PATCH | Ensure autofs services are not in use"
   when:
     - suse16cis_rule_2_1_1
-    - "'autofs' in ansible_facts['packages']"
     - not system_is_ec2
   tags:
     - level1-server
     - level2-workstation
+    - automated
     - patch
     - rule_2.1.1
     - NIST800-53R5_SI-3
@@ -37,6 +37,7 @@
   tags:
     - level1-server
     - level2-workstation
+    - automated
     - patch
     - avahi
     - rule_2.1.2
@@ -59,11 +60,9 @@
         enabled: "{{ avahi_installed | ternary(false, omit) }}"
         state: "{{ avahi_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ avahi_services }}"
       vars:
         avahi_installed: "{{ (avahi_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ avahi_services }}"
       notify: Reload systemctl
 
 - name: "2.1.3 | PATCH | Ensure dhcp server services are not in use"
@@ -71,6 +70,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - dhcp
     - rule_2.1.3
@@ -93,11 +93,9 @@
         enabled: "{{ dhcp_installed | ternary(false, omit) }}"
         state: "{{ dhcp_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ dhcp_services }}"
       vars:
         dhcp_installed: "{{ (dhcp_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ dhcp_services }}"
       notify: Reload systemctl
 
 - name: "2.1.4 | PATCH | Ensure dns server services are not in use"
@@ -105,6 +103,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - dns
     - rule_2.1.4
@@ -127,11 +126,9 @@
         enabled: "{{ dns_installed | ternary(false, omit) }}"
         state: "{{ dns_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ dns_services }}"
       vars:
         dns_installed: "{{ (dns_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ dns_services }}"
       notify: Reload systemctl
 
 - name: "2.1.5 | PATCH | Ensure dnsmasq services are not in use"
@@ -139,6 +136,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - dns
     - rule_2.1.5
@@ -161,11 +159,9 @@
         enabled: "{{ dnsmasq_installed | ternary(false, omit) }}"
         state: "{{ dnsmasq_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ dnsmasq_services }}"
       vars:
         dnsmasq_installed: "{{ (dnsmasq_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ dnsmasq_services }}"
       notify: Reload systemctl
 
 - name: "2.1.6 | PATCH | Ensure samba file server services are not in use"
@@ -173,6 +169,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - samba
     - rule_2.1.6
@@ -196,11 +193,9 @@
         enabled: "{{ samba_installed | ternary(false, omit) }}"
         state: "{{ samba_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ samba_services }}"
       vars:
         samba_installed: "{{ (samba_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ samba_services }}"
       notify: Reload systemctl
 
 - name: "2.1.7 | PATCH | Ensure ldap server services are not in use"
@@ -208,6 +203,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ldap
     - rule_2.1.7
@@ -215,7 +211,6 @@
   block:
     - name: "2.1.7 | PATCH | Ensure ldap server services are not in use | Remove package"
       when:
-        - "'slapd' in ansible_facts['packages']"
         - not suse16cis_ldap_server
         - not suse16cis_ldap_mask
       ansible.builtin.package:
@@ -231,11 +226,9 @@
         enabled: "{{ ldap_installed | ternary(false, omit) }}"
         state: "{{ ldap_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ ldap_services }}"
       vars:
         ldap_installed: "{{ (ldap_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ ldap_services }}"
       notify: Reload systemctl
 
 - name: "2.1.8 | PATCH | Ensure ftp server services are not in use"
@@ -243,7 +236,7 @@
   tags:
     - level1-server
     - level1-workstation
-    - automation
+    - automated
     - patch
     - ftp
     - rule_2.1.8
@@ -251,7 +244,6 @@
   block:
     - name: "2.1.8 | PATCH | Ensure ftp server services are not in use | Remove package"
       when:
-        - "'vsftp' in ansible_facts['packages']"
         - not suse16cis_ftp_server
         - not suse16cis_ftp_mask
       ansible.builtin.package:
@@ -267,11 +259,9 @@
         enabled: "{{ ftp_installed | ternary(false, omit) }}"
         state: "{{ ftp_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ ftp_services }}"
       vars:
         ftp_installed: "{{ (ftp_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ ftp_services }}"
       notify: Reload systemctl
 
 - name: "2.1.9 | PATCH | Ensure message access server services are not in use"
@@ -279,6 +269,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - dovecot
     - imap
@@ -288,7 +279,6 @@
   block:
     - name: "2.1.9 | PATCH | Ensure message access server services are not in use | Remove package"
       when:
-        - "'dovecot-pop3d' in ansible_facts['packages'] or 'dovecot-imapd' in ansible_facts['packages']"
         - not suse16cis_message_server
         - not suse16cis_message_mask
       ansible.builtin.package:
@@ -304,11 +294,9 @@
         enabled: "{{ messaging_installed | ternary(false, omit) }}"
         state: "{{ messaging_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ messaging_services }}"
       vars:
         messaging_installed: "{{ (messaging_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ messaging_services }}"
       notify: Reload systemctl
 
 - name: "2.1.10 | PATCH | Ensure network file system services are not in use"
@@ -316,6 +304,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - nfs
     - services
@@ -340,17 +329,16 @@
         enabled: "{{ nfs_installed | ternary(false, omit) }}"
         state: "{{ nfs_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ nfs_services }}"
       vars:
         nfs_installed: "{{ (nfs_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ nfs_services }}"
       notify: Reload systemctl
 
 - name: "2.1.11 | PATCH | Ensure print server services are not in use"
   when: suse16cis_rule_2_1_11
   tags:
     - level1-server
+    - automated
     - patch
     - print
     - rule_2.1.11
@@ -374,11 +362,9 @@
         enabled: "{{ print_installed | ternary(false, omit) }}"
         state: "{{ print_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ print_services }}"
       vars:
         print_installed: "{{ (print_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ print_services }}"
       notify: Reload systemctl
 
 - name: "2.1.12 | PATCH | Ensure rpcbind services are not in use"
@@ -386,6 +372,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rpc
     - rule_2.1.12
@@ -408,11 +395,9 @@
         enabled: "{{ rpcbind_installed | ternary(false, omit) }}"
         state: "{{ rpcbind_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ rpcbind_services }}"
       vars:
         rpcbind_installed: "{{ (rpcbind_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ rpcbind_services }}"
       notify: Reload systemctl
 
 - name: "2.1.13 | PATCH | Ensure rsync services are not in use"
@@ -420,6 +405,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rsync
     - rule_2.1.13
@@ -443,11 +429,9 @@
         enabled: "{{ rsync_installed | ternary(false, omit) }}"
         state: "{{ rsync_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ rsync_services }}"
       vars:
         rsync_installed: "{{ (rsync_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ rsync_services }}"
       notify: Reload systemctl
 
 - name: "2.1.14 | PATCH | Ensure snmp services are not in use"
@@ -455,6 +439,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - snmp
     - rule_2.1.14
@@ -477,11 +462,9 @@
         enabled: "{{ snmp_installed | ternary(false, omit) }}"
         state: "{{ snmp_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ snmp_services }}"
       vars:
         snmp_installed: "{{ (snmp_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ snmp_services }}"
       notify: Reload systemctl
 
 - name: "2.1.15 | PATCH | Ensure telnet server services are not in use"
@@ -489,6 +472,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - telnet
     - rule_2.1.15
@@ -511,11 +495,9 @@
         enabled: "{{ telnet_installed | ternary(false, omit) }}"
         state: "{{ telnet_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ telnet_services }}"
       vars:
         telnet_installed: "{{ (telnet_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ telnet_services }}"
       notify: Reload systemctl
 
 - name: "2.1.16 | PATCH | Ensure tftp server services are not in use"
@@ -523,6 +505,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - tftp
     - rule_2.1.16
@@ -545,11 +528,9 @@
         enabled: "{{ tftp_installed | ternary(false, omit) }}"
         state: "{{ tftp_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ tftp_services }}"
       vars:
         tftp_installed: "{{ (tftp_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ tftp_services }}"
       notify: Reload systemctl
 
 - name: "2.1.17 | PATCH | Ensure web proxy server services are not in use"
@@ -557,6 +538,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - squid
     - rule_2.1.17
@@ -579,11 +561,9 @@
         enabled: "{{ web_proxy_installed | ternary(false, omit) }}"
         state: "{{ web_proxy_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ web_proxy_services }}"
       vars:
         web_proxy_installed: "{{ (web_proxy_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ web_proxy_services }}"
       notify: Reload systemctl
 
 - name: "2.1.18 | PATCH | Ensure web server services are not in use"
@@ -591,6 +571,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - httpd
     - nginx
@@ -615,11 +596,28 @@
         enabled: "{{ web_server_installed | ternary(false, omit) }}"
         state: "{{ web_server_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ web_server_services }}"
       vars:
         web_server_installed: "{{ (web_server_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ web_server_services }}"
+      notify: Reload systemctl
+
+    - name: "2.1.18 | PATCH | Ensure web server services are not in use | Remove nginx"
+      when:
+        - not suse16cis_nginx_server
+        - not suse16cis_nginx_mask
+      ansible.builtin.package:
+        name: nginx
+        state: absent
+
+    - name: "2.1.18 | PATCH | Ensure web server services are not in use | Mask nginx"
+      when:
+        - not suse16cis_nginx_server
+        - suse16cis_nginx_mask
+      ansible.builtin.systemd:
+        name: nginx.service
+        enabled: "{{ ('nginx' in ansible_facts['packages']) | ternary(false, omit) }}"
+        state: "{{ ('nginx' in ansible_facts['packages']) | ternary('stopped', omit) }}"
+        masked: true
       notify: Reload systemctl
 
 - name: "2.1.19 | PATCH | Ensure xinetd services are not in use"
@@ -627,6 +625,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - xinetd
     - rule_2.1.19
@@ -649,19 +648,19 @@
         enabled: "{{ xinetd_installed | ternary(false, omit) }}"
         state: "{{ xinetd_installed | ternary('stopped', omit) }}"
         masked: true
-      loop: "{{ xinetd_services }}"
       vars:
         xinetd_installed: "{{ (xinetd_pkgs | select('in', ansible_facts['packages']) | list | length) > 0 }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ xinetd_services }}"
       notify: Reload systemctl
 
 - name: "2.1.20 | PATCH | Ensure X window server services are not in use"
   when:
     - not suse16cis_xwindow_server
+    - not suse16cis_gui
     - suse16cis_rule_2_1_20
   tags:
     - level2-server
+    - automated
     - patch
     - xwindow
     - rule_2.1.20
@@ -677,6 +676,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - mail
     - rule_2.1.21
@@ -733,6 +733,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - manual
     - audit
     - services
     - rule_2.1.22

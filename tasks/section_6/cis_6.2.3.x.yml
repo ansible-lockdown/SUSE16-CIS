@@ -5,6 +5,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.1
@@ -17,6 +18,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.2
@@ -29,6 +31,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.3
@@ -40,6 +43,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.4
@@ -53,6 +57,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.5
@@ -66,6 +71,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.6
@@ -79,6 +85,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.7
@@ -92,6 +99,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.8
@@ -105,6 +113,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.9
@@ -114,7 +123,9 @@
     - name: "6.2.3.9 | PATCH | Ensure use of privileged commands are collected | discover privileged procs"
       ansible.builtin.shell: |
         set -o pipefail
-        find / -xdev -perm /6000 -type f 2>/dev/null | sort
+        findmnt -n -l -k -it "$(awk '/nodev/ { print $2 }' /proc/filesystems | paste -sd,)" | grep -Pv "noexec|nosuid" | awk '{ print $1 }' | while IFS= read -r l_mount; do
+          find "$l_mount" -xdev -perm /6000 -type f 2>/dev/null
+        done | sort -u
       args:
         executable: "{{ suse16cis_shell_executable }}"
       changed_when: false
@@ -125,13 +136,13 @@
     - name: "6.2.3.9 | PATCH | Ensure use of privileged commands are collected | set audit template"
       ansible.builtin.set_fact:
         update_audit_template: true
-      notify: update auditd
 
 - name: "6.2.3.10 | PATCH | Ensure unsuccessful file access attempts are collected"
   when: suse16cis_rule_6_2_3_10
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.10
@@ -145,6 +156,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.11
@@ -158,6 +170,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.12
@@ -171,6 +184,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.13
@@ -184,6 +198,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.14
@@ -197,6 +212,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.15
@@ -210,6 +226,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.16
@@ -223,6 +240,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.17
@@ -236,6 +254,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.18
@@ -249,6 +268,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.19
@@ -262,6 +282,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.20
@@ -274,6 +295,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.21
@@ -286,6 +308,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.22
@@ -298,6 +321,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.23
@@ -310,6 +334,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.24
@@ -323,6 +348,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.25
@@ -336,6 +362,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.26
@@ -349,6 +376,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.27
@@ -362,6 +390,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.28
@@ -375,6 +404,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.29
@@ -388,6 +418,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.30
@@ -401,6 +432,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.31
@@ -414,6 +446,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.32
@@ -427,6 +460,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.33
@@ -439,6 +473,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.3.34

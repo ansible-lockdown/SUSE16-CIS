@@ -5,6 +5,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.2.1
@@ -20,6 +21,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.2.2
@@ -35,6 +37,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.2.3
@@ -50,14 +53,13 @@
   loop:
     - { regexp: '^disk_full_action', line: 'disk_full_action = {{ suse16cis_auditd_disk_full_action }}' }
     - { regexp: '^disk_error_action', line: 'disk_error_action = {{ suse16cis_auditd_disk_error_action }}' }
-  loop_control:
-    label: "{{ item }}"
 
 - name: "6.2.2.4 | PATCH | Ensure system warns when audit logs are low on space"
   when: suse16cis_rule_6_2_2_4
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.2.4
@@ -73,8 +75,6 @@
   loop:
     - { regexp: '^space_left_action', line: 'space_left_action = {{ suse16cis_auditd_space_left_action }}' }
     - { regexp: '^admin_space_left_action', line: 'admin_space_left_action = {{ suse16cis_auditd_admin_space_left_action }}' }
-  loop_control:
-    label: "{{ item }}"
 
 - name: "PATCH | Configure other keys for auditd.conf"
   when:
@@ -83,6 +83,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.2.4
@@ -95,6 +96,4 @@
     regexp: "^{{ item }}( |=)"
     line: "{{ item }} = {{ suse16cis_auditd_extra_conf[item] }}"
   loop: "{{ suse16cis_auditd_extra_conf.keys() }}"
-  loop_control:
-    label: "{{ item }}"
   notify: Restart auditd

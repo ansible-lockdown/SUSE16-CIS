@@ -5,4 +5,4 @@
 
 # Enable the login screen banner and set its text
 banner-message-enable=true
-banner-message-text='{{ suse16cis_warning_banner | replace("\n", " ") | trim }}'
+banner-message-text='{{ suse16cis_warning_banner | replace("\n", " ") | trim | replace("'", "\\'") }}'

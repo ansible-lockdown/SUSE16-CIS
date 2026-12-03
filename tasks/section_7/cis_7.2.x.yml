@@ -5,6 +5,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - audit
     - rule_7.2.1
     - user_accounts
@@ -14,6 +15,7 @@
       ansible.builtin.command: awk -F':' '($2 != "x" ) { print $1}' /etc/passwd
       changed_when: false
       failed_when: false
+      check_mode: false
       register: discovered_nonshadowed_users
 
     - name: "7.2.1 | AUDIT | Ensure accounts in /etc/passwd use shadowed passwords | Warn on findings"
@@ -23,7 +25,7 @@
           - "Warning!! You have users that are not using a shadowed password. Please convert the below accounts to use a shadowed password"
           - "{{ discovered_nonshadowed_users.stdout_lines }}"
 
-    - name: "7.2.1 | WARNING | Ensure accounts in /etc/passwd use shadowed passwords | warn_count"
+    - name: "7.2.1 | WARN | Ensure accounts in /etc/passwd use shadowed passwords | warn_count"
       when: discovered_nonshadowed_users.stdout | length > 0
       ansible.builtin.import_tasks:
         file: warning_facts.yml
@@ -35,6 +37,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_7.2.2
     - user
@@ -53,16 +56,15 @@
       ansible.builtin.user:
         name: "{{ item }}"
         password_lock: true
-      loop:
-        - "{{ discovered_empty_password_acct.stdout_lines }}"
-      loop_control:
-        label: "{{ item }}"
+        create_home: false
+      loop: "{{ discovered_empty_password_acct.stdout_lines }}"
 
 - name: "7.2.3 | AUDIT | Ensure all groups in /etc/passwd exist in /etc/group"
   when: suse16cis_rule_7_2_3
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - audit
     - rule_7.2.3
     - groups
@@ -88,7 +90,7 @@
       ansible.builtin.debug:
         msg: "Warning!! The following users have non-existent GIDs (Groups): {{ discovered_passwd_gid_check.stdout_lines | join(', ') }}"
 
-    - name: "7.2.3 | WARNING | Ensure all groups in /etc/passwd exist in /etc/group | warn_count"
+    - name: "7.2.3 | WARN | Ensure all groups in /etc/passwd exist in /etc/group | warn_count"
       when: discovered_passwd_gid_check.stdout | length > 0
       ansible.builtin.import_tasks:
         file: warning_facts.yml
@@ -100,6 +102,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - audit
     - rule_7.2.4
     - user
@@ -112,7 +115,7 @@
     - name: "7.2.4 | AUDIT | Ensure no duplicate UIDs exist | Check for duplicate UIDs"
       ansible.builtin.shell: |
         set -o pipefail
-        pwck -r | awk -F: '{if ($3 in uid) print $1 ; else uid[$3]}' /etc/passwd
+        awk -F: '{if ($3 in uid) print $1 ; else uid[$3]}' /etc/passwd
       changed_when: false
       failed_when: false
       check_mode: false
@@ -137,6 +140,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - audit
     - rule_7.2.5
     - groups
@@ -149,7 +153,7 @@
     - name: "7.2.5 | AUDIT | Ensure no duplicate GIDs exist | Check for duplicate GIDs"
       ansible.builtin.shell: |
         set -o pipefail
-        pwck -r | awk -F: '{if ($3 in users) print $1 ; else users[$3]}' /etc/group
+        awk -F: '{if ($3 in users) print $1 ; else users[$3]}' /etc/group
       changed_when: false
       failed_when: false
       check_mode: false
@@ -174,6 +178,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - audit
     - rule_7.2.6
     - user
@@ -186,7 +191,7 @@
     - name: "7.2.6 | AUDIT | Ensure no duplicate user names exist | Check for duplicate User Names"
       ansible.builtin.shell: |
         set -o pipefail
-        pwck -r | awk -F: '{if ($1 in users) print $1 ; else users[$1]}' /etc/passwd
+        awk -F: '{if ($1 in users) print $1 ; else users[$1]}' /etc/passwd
       changed_when: false
       failed_when: false
       check_mode: false
@@ -194,12 +199,12 @@
         executable: "{{ suse16cis_shell_executable }}"
       register: discovered_username_check
 
-    - name: "7.2.6 | WARNING | Ensure no duplicate user names exist | Print warning about users with duplicate User Names"
+    - name: "7.2.6 | WARN | Ensure no duplicate user names exist | Print warning about users with duplicate User Names"
       when: discovered_username_check.stdout | length > 0
       ansible.builtin.debug:
         msg: "Warning!! The following user names are duplicates: {{ discovered_username_check.stdout_lines }}"
 
-    - name: "7.2.6 | WARNING | Ensure no duplicate user names exist | Set warning count"
+    - name: "7.2.6 | WARN | Ensure no duplicate user names exist | Set warning count"
       when: discovered_username_check.stdout | length > 0
       ansible.builtin.import_tasks:
         file: warning_facts.yml
@@ -211,6 +216,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - audit
     - rule_7.2.7
     - groups
@@ -223,7 +229,7 @@
     - name: "7.2.7 | AUDIT | Ensure no duplicate group names exist | Check for duplicate group names"
       ansible.builtin.shell: |
         set -o pipefail
-        getent passwd | cut -d: -f1 | sort -n | uniq -d
+        getent group | cut -d: -f1 | sort | uniq -d
       changed_when: false
       failed_when: false
       check_mode: false
@@ -248,30 +254,41 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - users
     - rule_7.2.8
     - NIST800-53R5_CM-6
   block:
-    - name: '7.2.8 | PATCH | Ensure local interactive user home directories are configured | Create dir if absent" # noqa risky-file-permissions'
-      ansible.builtin.file:
+    - name: "7.2.8 | AUDIT | Ensure local interactive user home directories are configured | Find missing home directories"
+      ansible.builtin.stat:
         path: "{{ item.dir }}"
+      loop: "{{ prelim_captured_passwd_data | selectattr('uid', '>=', min_int_uid | int) | selectattr('uid', '<=', max_int_uid | int) | selectattr('id', 'in', prelim_interactive_users | default([]) | map(attribute='username') | list) | rejectattr('dir', 'in', ['', '/']) | list }}"
+      register: discovered_interactive_homes_absent
+
+    - name: "7.2.8 | PATCH | Ensure local interactive user home directories are configured | Create dir if absent"
+      when: not item.stat.exists
+      ansible.builtin.file:
+        path: "{{ item.item.dir }}"
         state: directory
-        owner: "{{ item.id }}"
-        group: "{{ item.gid }}"
+        owner: "{{ item.item.id }}"
+        group: "{{ item.item.gid }}"
         mode: 'g-w,o-rwx'
-      loop: "{{ prelim_captured_passwd_data | selectattr('uid', '>=', prelim_uid_min_id | int) | selectattr('uid', '<=', prelim_uid_max_id | int) | list }}"
-      loop_control:
-        label: "{{ item.id }}"
+      loop: "{{ discovered_interactive_homes_absent.results | default([]) | selectattr('stat', 'defined') | list }}"
+
+    - name: "7.2.8 | AUDIT | Ensure local interactive user home directories are configured | Find existing home directories"
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop: "{{ prelim_interactive_users_home.stdout_lines | reject('in', ['', '/']) | list }}"
+      register: discovered_interactive_homes
 
     - name: "7.2.8 | PATCH | Ensure local interactive user home directories are configured | Set directory permissions"
       ansible.builtin.file:
         path: "{{ item }}"
         state: directory
         mode: 'g-w,o-rwx'
-      loop: "{{ prelim_interactive_users_home.stdout_lines }}"
+      loop: "{{ discovered_interactive_homes.results | default([]) | selectattr('stat.isdir', 'defined') | selectattr('stat.isdir') | map(attribute='item') | list }}"
 
-    # set default ACLs so the homedir has an effective umask of 0027
     - name: "7.2.8 | PATCH | Ensure local interactive user home directories are configured | Set group ACL"
       when: not system_is_container
       block:
@@ -287,17 +304,16 @@
             etype: group
             permissions: rx
             state: present
-          loop: "{{ prelim_interactive_users_home.stdout_lines }}"
+          loop: "{{ discovered_interactive_homes.results | default([]) | selectattr('stat.isdir', 'defined') | selectattr('stat.isdir') | map(attribute='item') | list }}"
 
         - name: "7.2.8 | PATCH | Ensure local interactive user home directories are configured | Set other ACL"
-          when: not system_is_container
           ansible.posix.acl:
             path: "{{ item }}"
             default: true
             etype: other
             permissions: 0
             state: present
-          loop: "{{ prelim_interactive_users_home.stdout_lines }}"
+          loop: "{{ discovered_interactive_homes.results | default([]) | selectattr('stat.isdir', 'defined') | selectattr('stat.isdir') | map(attribute='item') | list }}"
 
 - name: "7.2.9 | PATCH | Ensure local interactive user dot files access is configured"
   when:
@@ -306,6 +322,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_7.2.9
     - user
@@ -314,11 +331,14 @@
     - NIST800-53R5_CM-6
     - NIST800-53R5_CM-7
     - NIST800-53R5_IA-5
+  vars:
+    dot_file_homes: "{{ prelim_interactive_users_home.stdout_lines | reject('in', ['', '/']) | list }}"
   block:
     - name: "7.2.9 | AUDIT | Ensure local interactive user dot files access is configured"
+      when: dot_file_homes | length > 0
       ansible.builtin.shell: |
         set -o pipefail
-        find {{ prelim_interactive_users_home.stdout_lines | list | join(' ') }} -name "\.*" -type f
+        find {{ dot_file_homes | join(' ') }} -name "\.*" -type f
       changed_when: false
       failed_when: discovered_homedir_hidden_files.rc not in [ 0, 1 ]
       check_mode: false
@@ -328,7 +348,7 @@
 
     - name: "7.2.9 | AUDIT | Ensure local interactive user dot files access is configured | Warning on files found"
       when:
-        - discovered_homedir_hidden_files.stdout | length > 0
+        - discovered_homedir_hidden_files.stdout | default('') | length > 0
         - not suse16cis_dotperm_ansiblemanaged
       ansible.builtin.debug:
         msg:
@@ -336,7 +356,7 @@
 
     - name: "7.2.9 | AUDIT | Ensure local interactive user dot files access is configured | Set warning count"
       when:
-        - discovered_homedir_hidden_files.stdout | length > 0
+        - discovered_homedir_hidden_files.stdout | default('') | length > 0
         - not suse16cis_dotperm_ansiblemanaged
       ansible.builtin.import_tasks:
         file: warning_facts.yml
@@ -345,17 +365,15 @@
 
     - name: "7.2.9 | AUDIT | Ensure local interactive user dot files access is configured"
       when:
-        - discovered_homedir_hidden_files.stdout | length > 0
+        - discovered_homedir_hidden_files.stdout | default('') | length > 0
         - suse16cis_dotperm_ansiblemanaged
       block:
         - name: "7.2.9 | AUDIT | Ensure local interactive user dot files access is configured | Changes files if configured .bash_history & .netrc"
-          when:
-            - discovered_homedir_hidden_files.stdout | length > 0
-            - item | basename in ['.bash_history','.netrc']
+          when: item | basename in ['.bash_history','.netrc']
           ansible.builtin.file:
             path: "{{ item }}"
             mode: 'u-x,go-rwx'
-          failed_when: discovered_dot_bash_history_to_change.state not in '[ file, absent ]'
+          failed_when: discovered_dot_bash_history_to_change.state not in ['file', 'absent']
           register: discovered_dot_bash_history_to_change
           loop: "{{ discovered_homedir_hidden_files.stdout_lines }}"
 
@@ -363,16 +381,18 @@
           ansible.builtin.file:
             path: '{{ item }}'
             mode: 'u-x,go-wx'
-          failed_when: discovered_dot_bash_history_to_change_mode.state not in '[ file, absent ]'
+          failed_when: discovered_dot_bash_history_to_change_mode.state not in ['file', 'absent']
           register: discovered_dot_bash_history_to_change_mode
           loop: "{{ discovered_homedir_hidden_files.stdout_lines }}"
 
         - name: "7.2.9 | AUDIT | Ensure local interactive user dot files access is configured | Changes files ownerships"
           ansible.builtin.file:
             path: "{{ item }}"
-            owner: "{{ prelim_captured_passwd_data | selectattr('dir', 'in', prelim_interactive_users_home.stdout_lines) | selectattr('dir', 'in', item) | map(attribute='uid') | last }}"
-            group: "{{ prelim_captured_passwd_data | selectattr('dir', 'in', prelim_interactive_users_home.stdout_lines) | selectattr('dir', 'in', item) | map(attribute='gid') | last }}"
-          failed_when: discovered_dot_bash_history_to_change_owner.state not in '[ file, absent ]'
+            owner: "{{ prelim_captured_passwd_data | selectattr('dir', 'equalto', dot_file_home) | map(attribute='uid') | first | default(omit) }}"
+            group: "{{ prelim_captured_passwd_data | selectattr('dir', 'equalto', dot_file_home) | map(attribute='gid') | first | default(omit) }}"
+          vars:
+            dot_file_home: "{% set ns = namespace(home='') %}{% for h in dot_file_homes %}{% if item.startswith(h ~ '/') and h | length > ns.home | length %}{% set ns.home = h %}{% endif %}{% endfor %}{{ ns.home }}"
+          failed_when: discovered_dot_bash_history_to_change_owner.state not in ['file', 'absent']
           register: discovered_dot_bash_history_to_change_owner
           loop: "{{ discovered_homedir_hidden_files.stdout_lines }}"
 
@@ -380,25 +400,28 @@
           ansible.builtin.file:
             path: '{{ item }}'
             mode: 'go-w'
-            owner: "{{ prelim_captured_passwd_data | selectattr('dir', 'in', prelim_interactive_users_home.stdout_lines) | selectattr('dir', 'in', item) | map(attribute='uid') | last }}"
-            group: "{{ prelim_captured_passwd_data | selectattr('dir', 'in', prelim_interactive_users_home.stdout_lines) | selectattr('dir', 'in', item) | map(attribute='gid') | last }}"
-          with_items: "{{ discovered_homedir_hidden_files.stdout_lines }}"
+            owner: "{{ prelim_captured_passwd_data | selectattr('dir', 'equalto', dot_file_home) | map(attribute='uid') | first | default(omit) }}"
+            group: "{{ prelim_captured_passwd_data | selectattr('dir', 'equalto', dot_file_home) | map(attribute='gid') | first | default(omit) }}"
+          vars:
+            dot_file_home: "{% set ns = namespace(home='') %}{% for h in dot_file_homes %}{% if item.startswith(h ~ '/') and h | length > ns.home | length %}{% set ns.home = h %}{% endif %}{% endfor %}{{ ns.home }}"
+          failed_when: discovered_dot_files_to_change.state not in ['file', 'absent']
+          register: discovered_dot_files_to_change
+          loop: "{{ discovered_homedir_hidden_files.stdout_lines }}"
 
         - name: "7.2.9 | AUDIT | Ensure local interactive user dot files access is configured | rename .forward or .rhosts files"
           when:
-            - item | basename in ['.forward','.rhosts']
+            - item | basename in ['.forward', '.rhost', '.rhosts']
             - item is not search ("CIS")
           ansible.builtin.command: "mv {{ item }} {{ item }}_CIS_TOBEREVIEWED"
           changed_when: true
           loop: "{{ discovered_homedir_hidden_files.stdout_lines }}"
-          loop_control:
-            label: "{{ item }}"
 
 - name: "7.2.10 | PATCH | Ensure no passwords are stored in /etc/group"
   when: suse16cis_rule_7_2_10
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_7.2.10
   block:
@@ -408,6 +431,7 @@
         awk -F: '($2 != "x" && $2 != "!" && $2 != "") { print $1 }' /etc/group
       changed_when: false
       failed_when: false
+      check_mode: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
       register: discovered_groups_with_passwords
@@ -422,5 +446,3 @@
       args:
         executable: "{{ suse16cis_shell_executable }}"
       loop: "{{ discovered_groups_with_passwords.stdout_lines }}"
-      loop_control:
-        label: "{{ item }}"

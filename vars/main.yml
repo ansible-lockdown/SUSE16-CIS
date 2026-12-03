@@ -16,9 +16,6 @@ min_ansible_version: 2.16.1
 # Set a default variable for if running in a container environment. This can be overridden by setting to true in the inventory or playbook dynamic discovery.
 system_is_container: false
 
-# Default setting on whether to update the audit template or not. This is used in multiple controls and can be overridden if needed.
-update_audit_template: false
-
 # Default setting so changes do not require a reboot unless value is dynamically changed.
 change_requires_reboot: false
 
