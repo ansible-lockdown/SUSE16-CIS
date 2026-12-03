@@ -6,6 +6,12 @@
 ## December 2026 - QA fixes
 
 - previous audit content no longer removed before copy
+- ci: PR pipelines triggered by pull_request, not pull_request_target; fork and Dependabot PRs skipped
+- ci: first-interaction welcome job removed
+- ci: PR pipelines merged into lockdown_workflow.yml
+- ci: each run publishes its result as a pipeline badge
+- ci: test instance destroyed unless debug is enabled
+- README: pipeline badges read the published results
 
 ## November 2026 - QA fixes
 
