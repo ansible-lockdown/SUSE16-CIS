@@ -5,6 +5,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sudo
     - rule_5.2.1
@@ -18,22 +19,13 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sudo
     - rule_5.2.2
     - NIST800-53R5_AC-6
   block:
-    - name: "5.2.2 | AUDIT | Ensure sudo commands use pty"
-      ansible.builtin.shell: |
-        set -o pipefail
-        grep -Ei '(use_pty)' /etc/sudoers /etc/sudoers.d/* | grep -v /etc/sudoers.d/CIS_defaults | cut -d':' -f1
-      changed_when: false
-      failed_when: false
-      args:
-        executable: "{{ suse16cis_shell_executable }}"
-      register: discovered_use_pty_sudoers
-
-    - name: "5.2.2 | PATCH | Ensure sudo commands use pty"
+    - name: "5.2.2 | PATCH | Ensure sudo commands use pty | Set use_pty"
       ansible.builtin.template:
         src: etc/sudoers.d/CIS_defaults.j2
         dest: /etc/sudoers.d/CIS_defaults
@@ -42,11 +34,32 @@
         group: root
         mode: go-wx
 
+    - name: "5.2.2 | AUDIT | Ensure sudo commands use pty | Find files disabling use_pty"
+      ansible.builtin.shell: |
+        set -o pipefail
+        grep -rlPi -- '^\h*Defaults\h+([^#\n\r]+,\h*)?!use_pty\b' /etc/sudoers.d $(test -f /etc/sudoers && echo /etc/sudoers)
+      changed_when: false
+      check_mode: false
+      failed_when: discovered_sudo_no_use_pty.rc not in [ 0, 1 ]
+      args:
+        executable: "{{ suse16cis_shell_executable }}"
+      register: discovered_sudo_no_use_pty
+
+    - name: "5.2.2 | PATCH | Ensure sudo commands use pty | Remove !use_pty"
+      when: discovered_sudo_no_use_pty.stdout | length > 0
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^(\s*Defaults\s+(?:[^#\n]+,\s*)?)!use_pty\b'
+        replace: '\1use_pty'
+        validate: '/usr/sbin/visudo -cf %s'
+      loop: "{{ discovered_sudo_no_use_pty.stdout_lines }}"
+
 - name: "5.2.3 | PATCH | Ensure sudo log file exists"
   when: suse16cis_rule_5_2_3
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sudo
     - rule_5.2.3
@@ -65,6 +78,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - sudo
     - rule_5.2.4
@@ -75,6 +89,7 @@
         set -o pipefail
         grep -Ei '(nopasswd)' /etc/sudoers /etc/sudoers.d/* | grep -v /etc/sudoers.d/CIS_defaults | cut -d':' -f1
       changed_when: false
+      check_mode: false
       failed_when: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
@@ -84,18 +99,17 @@
       when: discovered_nopasswd_sudoers.stdout | length > 0
       ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: '^((?!#|{% for name in suse16cis_sudoers_exclude_nopasswd_list %}{{ name }}{% if not loop.last -%}|{%- endif -%}{% endfor %}).*)NOPASSWD(.*)'
+        regexp: '^((?!{{ (["#"] + suse16cis_sudoers_exclude_nopasswd_list) | join("|") }}).*)NOPASSWD(.*)'
         replace: '\1PASSWD\2'
         validate: '/usr/sbin/visudo -cf %s'
       loop: "{{ discovered_nopasswd_sudoers.stdout_lines }}"
-      loop_control:
-        label: "{{ item }}"
 
 - name: "5.2.5 | PATCH | Ensure re-authentication for privilege escalation is not disabled globally"
   when: suse16cis_rule_5_2_5
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sudo
     - rule_5.2.5
@@ -107,6 +121,7 @@
         grep -Ei '(!authenticate)' /etc/sudoers /etc/sudoers.d/* | cut -d':' -f1
       become: true
       changed_when: false
+      check_mode: false
       failed_when: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
@@ -120,14 +135,13 @@
         replace: '\1authenticate\2'
         validate: '/usr/sbin/visudo -cf %s'
       loop: "{{ discovered_priv_reauth.stdout_lines }}"
-      loop_control:
-        label: "{{ item }}"
 
 - name: "5.2.6 | PATCH | Ensure sudo timestamp_timeout is configured"
   when: suse16cis_rule_5_2_6
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sudo
     - rule_5.2.6
@@ -135,8 +149,9 @@
     - name: "5.2.6 | AUDIT | Ensure sudo timestamp_timeout is configured | Get files with timeout set"
       ansible.builtin.shell: |
         set -o pipefail
-        grep -is 'timestamp_timeout' /etc/sudoers /etc/sudoers.d/* | cut -d":" -f1 | uniq | sort
+        grep -isE '^\s*Defaults.*timestamp_timeout' /etc/sudoers /etc/sudoers.d/* | cut -d":" -f1 | sort -u
       changed_when: false
+      check_mode: false
       failed_when: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
@@ -152,11 +167,21 @@
         group: root
         mode: go-wx
 
+    - name: "5.2.6 | PATCH | Ensure sudo timestamp_timeout is configured | Set value if has results"
+      when: discovered_sudo_timeout_files.stdout | length > 0
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: 'timestamp_timeout\s*=\s*-?\d+(\.\d+)?'
+        replace: "timestamp_timeout={{ suse16cis_sudo_timestamp_timeout }}"
+        validate: '/usr/sbin/visudo -cf %s'
+      loop: "{{ discovered_sudo_timeout_files.stdout_lines }}"
+
 - name: "5.2.7 | PATCH | Ensure access to the su command is restricted"
   when: suse16cis_rule_5_2_7
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sudo
     - rule_5.2.7
@@ -167,7 +192,6 @@
       ansible.builtin.group:
         name: "{{ suse16cis_sugroup }}"
         state: present
-      register: discovered_sugroup
 
     - name: "5.2.7 | PATCH | Ensure access to the su command is restricted | remove users from group"
       ansible.builtin.lineinfile:
@@ -176,11 +200,28 @@
         line: '{{ suse16cis_sugroup }}\g<1>'
         backrefs: true
 
+    - name: "5.2.7 | AUDIT | Ensure access to the su command is restricted | Check for the administrator su PAM file"
+      ansible.builtin.stat:
+        path: /etc/pam.d/su
+      register: discovered_pam_su
+
+    - name: "5.2.7 | PATCH | Ensure access to the su command is restricted | Copy the vendor su PAM file"
+      when: not discovered_pam_su.stat.exists
+      ansible.builtin.copy:
+        src: /usr/lib/pam.d/su
+        dest: /etc/pam.d/su
+        remote_src: true
+        force: false
+        owner: root
+        group: root
+        mode: 'u-x,go-wx'
+
     - name: "5.2.7 | PATCH | Ensure access to the su command is restricted | Setting pam_wheel to use_uid"
       ansible.builtin.lineinfile:
         path: /etc/pam.d/su
         regexp: '^(#)?auth\s+required\s+pam_wheel\.so'
         line: 'auth           required        pam_wheel.so use_uid group={{ suse16cis_sugroup }}'
+        insertafter: '^auth\s+sufficient\s+pam_rootok\.so'
         owner: root
         group: root
         mode: 'u-x,go-wx'

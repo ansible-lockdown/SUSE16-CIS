@@ -7,6 +7,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - gui
     - gdm
@@ -67,6 +68,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - gui
     - gdm
@@ -127,6 +129,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - gui
     - gdm
@@ -187,6 +190,7 @@
   tags:
     - level1-server
     - level2-workstation
+    - automated
     - patch
     - gui
     - rule_1.8.4
@@ -203,9 +207,7 @@
         mode: 'u-x,go-wx'
       loop:
         - { regexp: '^user-db', line: 'user-db:user' }
-        - { regexp: '^system-db', line: 'system-db:local' }
-      loop_control:
-        label: "{{ item }}"
+        - { regexp: '^system-db', line: 'system-db:{{ suse16cis_dconf_db_name }}' }
 
     - name: "1.8.4 | PATCH | Ensure GDM automount is configured | Make db directory"
       ansible.builtin.file:
@@ -248,11 +250,25 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - gui
     - rule_1.8.5
     - NIST800-53R5_NA
   block:
+    - name: "1.8.5 | PATCH | Ensure GDM autorun-never is configured | User profile"
+      ansible.builtin.lineinfile:
+        path: /etc/dconf/profile/user
+        regexp: "{{ item.regexp }}"
+        line: "{{ item.line }}"
+        create: true
+        owner: root
+        group: root
+        mode: 'u-x,go-wx'
+      loop:
+        - { regexp: '^user-db', line: 'user-db:user' }
+        - { regexp: '^system-db', line: 'system-db:{{ suse16cis_dconf_db_name }}' }
+
     - name: "1.8.5 | PATCH | Ensure GDM autorun-never is configured | Make db directory"
       ansible.builtin.file:
         path: "/etc/dconf/db/{{ suse16cis_dconf_db_name }}.d"
@@ -294,16 +310,27 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - gui
     - rule_1.8.6
-    - NIST800-53R5_NA
-  ansible.builtin.lineinfile:
-    path: /etc/gdm/custom.conf
-    regexp: '^\s*Enable\s*='
-    line: '#Enable=true'
-    insertafter: '^\[xdmcp\]'
-    create: false
+    - NIST800-53R5_SI-4
+  block:
+    - name: "1.8.6 | AUDIT | Ensure XDMCP is not enabled | Find GDM files with an xdmcp block"
+      ansible.builtin.find:
+        paths: /etc/gdm
+        patterns:
+          - custom.conf
+          - daemon.conf
+        contains: '^\s*\[xdmcp\]'
+      register: discovered_gdm_xdmcp_files
+
+    - name: "1.8.6 | PATCH | Ensure XDMCP is not enabled | Comment out Enable=true in the xdmcp block"
+      ansible.builtin.replace:
+        path: "{{ item.path }}"
+        regexp: '^(\s*\[xdmcp\][^\[]*?)^([ \t]*Enable\s*=\s*true)'
+        replace: '\1# \2'
+      loop: "{{ discovered_gdm_xdmcp_files.files }}"
 
 - name: "1.8.7 | PATCH | Ensure Xwayland is configured"
   when:
@@ -312,13 +339,15 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - gui
     - rule_1.8.7
     - NIST800-53R5_NA
-  ansible.builtin.lineinfile:
+  community.general.ini_file:
     path: /etc/gdm/custom.conf
-    regexp: '^\s*WaylandEnable\s*='
-    line: 'WaylandEnable=false'
-    insertafter: '^\[daemon\]'
+    section: daemon
+    option: WaylandEnable
+    value: "false"
+    no_extra_spaces: true
     create: false

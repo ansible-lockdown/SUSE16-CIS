@@ -8,6 +8,18 @@
   ansible.builtin.import_tasks:
     file: cis_3.2.x.yml
 
+- name: "SECTION | 3.3.x | AUDIT | Discover sysctl configuration files read by systemd-sysctl"
+  tags: always
+  ansible.builtin.shell: |
+    set -o pipefail
+    l_systemdsysctl="$(readlink -e /usr/lib/systemd/systemd-sysctl || readlink -e /lib/systemd/systemd-sysctl)" || exit 0
+    { "$l_systemdsysctl" --cat-config 2>/dev/null || true; } | { grep -Po '^#\s*\K/\S+\.conf\b' || true; } | while read -r l_file; do readlink -e "$l_file" || true; done | sort -u
+  changed_when: false
+  check_mode: false
+  args:
+    executable: "{{ suse16cis_shell_executable }}"
+  register: discovered_sysctl_conf_files
+
 - name: "SECTION | 3.3.1.x | Configure IPv4 Network Kernel Parameters"
   ansible.builtin.import_tasks:
     file: cis_3.3.1.x.yml

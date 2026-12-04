@@ -9,6 +9,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.1
@@ -17,9 +18,11 @@
     - rule_6.2.4.4
   ansible.builtin.shell: |
     set -o pipefail
-    dirname "$(awk -F= '/^\s*log_file\s*/{print $2}' /etc/audit/auditd.conf | xargs)"
+    l_file="$(awk -F= '/^\s*log_file\s*=/{print $2}' /etc/audit/auditd.conf | xargs)"
+    dirname "${l_file:-/var/log/audit/audit.log}"
   changed_when: false
   failed_when: false
+  check_mode: false
   args:
     executable: "{{ suse16cis_shell_executable }}"
   register: discovered_auditd_logfile_dir
@@ -32,6 +35,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.5
@@ -51,9 +55,11 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.1
+    - NIST800-53R5_AU-3
   ansible.builtin.file:
     path: "{{ discovered_auditd_logfile_dir.stdout | trim }}"
     state: directory
@@ -64,6 +70,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.2
@@ -72,6 +79,7 @@
       ansible.builtin.command: find {{ discovered_auditd_logfile_dir.stdout | trim }} -type f -perm /137
       changed_when: false
       failed_when: false
+      check_mode: false
       register: discovered_audit_logs
 
     - name: "6.2.4.2 | PATCH | Ensure audit log files mode is configured | adjust file permissions"
@@ -88,14 +96,16 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.3
   block:
     - name: "6.2.4.3 | AUDIT | Ensure audit log files owner is configured | find files"
-      ansible.builtin.command: find {{ discovered_auditd_logfile_dir.stdout | trim }} -type f ! -owner root
+      ansible.builtin.command: find {{ discovered_auditd_logfile_dir.stdout | trim }} -type f ! -user root
       changed_when: false
       failed_when: false
+      check_mode: false
       register: discovered_audit_logs_owner
 
     - name: "6.2.4.3 | AUDIT | Ensure audit log files owner is configured | adjust file permissions"
@@ -113,6 +123,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.4
@@ -128,6 +139,7 @@
       ansible.builtin.command: find {{ discovered_auditd_logfile_dir.stdout | trim }} -type f ! -group {{ suse16cis_auditd_log_group }}
       changed_when: false
       failed_when: false
+      check_mode: false
       register: discovered_audit_logs_group
 
     - name: "6.2.4.4 | PATCH | Ensure audit log files group owner is configured | set group"
@@ -145,6 +157,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.5
@@ -158,6 +171,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.6
@@ -165,14 +179,13 @@
     path: "{{ item.path }}"
     owner: root
   loop: "{{ discovered_auditd_config.files }}"
-  loop_control:
-    label: "{{ item.path }}"
 
 - name: "6.2.4.7 | PATCH | Ensure audit configuration files group owner is configured"
   when: suse16cis_rule_6_2_4_7
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.7
@@ -180,17 +193,17 @@
     path: "{{ item.path }}"
     group: root
   loop: "{{ discovered_auditd_config.files }}"
-  loop_control:
-    label: "{{ item.path }}"
 
 - name: "6.2.4.8 | PATCH | Ensure audit tools mode is configured"
   when: suse16cis_rule_6_2_4_8
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.8
+    - NIST800-53R5_AU-3
   ansible.builtin.file:
     path: "{{ item }}"
     mode: 'go-w'
@@ -200,14 +213,13 @@
     - /sbin/ausearch
     - /sbin/auditd
     - /sbin/augenrules
-  loop_control:
-    label: "{{ item }}"
 
 - name: "6.2.4.9 | PATCH | Ensure audit tools owner is configured"
   when: suse16cis_rule_6_2_4_9
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.9
@@ -220,17 +232,17 @@
     - /sbin/ausearch
     - /sbin/auditd
     - /sbin/augenrules
-  loop_control:
-    label: "{{ item }}"
 
 - name: "6.2.4.10 | PATCH | Ensure audit tools group owner is configured"
   when: suse16cis_rule_6_2_4_10
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.10
+    - NIST800-53R5_AU-3
   ansible.builtin.file:
     path: "{{ item }}"
     group: root
@@ -240,5 +252,3 @@
     - /sbin/ausearch
     - /sbin/auditd
     - /sbin/augenrules
-  loop_control:
-    label: "{{ item }}"

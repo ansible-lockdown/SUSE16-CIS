@@ -2,6 +2,21 @@
 
 #### Audit Configuration Settings ####
 
+# Allow audit to setup the requirements including installing git (if option chosen and downloading and adding goss binary to system)
+setup_audit: false
+
+# enable audits to run - this runs the audit and get the latest content
+run_audit: false
+
+## Only run Audit do not remediate
+audit_only: false
+
+# Fetch audit output files back to the controller
+fetch_audit_output: false
+
+# Run heavy tests - tests with IO or CPU impact on a system, e.g. full filesystem scans
+audit_run_heavy_tests: true
+
 # Timeout for those cmds that take longer to run where timeout set
 audit_cmd_timeout: 120000
 

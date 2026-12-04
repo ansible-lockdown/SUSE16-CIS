@@ -5,6 +5,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_2.3.1.1
     - time
@@ -37,8 +38,6 @@
       loop:
         - { pkg: 'chrony', unit: 'chronyd' }
         - { pkg: 'systemd-timesyncd', unit: 'systemd-timesyncd' }
-      loop_control:
-        label: "{{ item.unit }}"
 
     - name: "2.3.1.1 | PATCH | Ensure chrony is configured | Create chrony.d directory"
       when: suse16cis_time_sync_tool == 'chronyd'
@@ -85,6 +84,15 @@
         mode: 'u-x,go-wx'
       notify: Restart chronyd
 
+    - name: "2.3.1.1 | PATCH | Ensure chrony is configured | Create timesyncd.conf.d directory"
+      when: suse16cis_time_sync_tool == 'systemd-timesyncd'
+      ansible.builtin.file:
+        path: /etc/systemd/timesyncd.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: 'go-w'
+
     - name: "2.3.1.1 | PATCH | Ensure chrony is configured | Configure timesyncd"
       when: suse16cis_time_sync_tool == 'systemd-timesyncd'
       ansible.builtin.template:
@@ -93,17 +101,35 @@
         owner: root
         group: root
         mode: 'u-x,go-wx'
+      notify: Restart systemd-timesyncd
+
+    - name: "2.3.1.1 | AUDIT | Ensure chrony is configured | Get chronyd OPTIONS"
+      when: suse16cis_time_sync_tool == 'chronyd'
+      ansible.builtin.command: grep -E '^\s*OPTIONS\s*=' /etc/sysconfig/chronyd
+      changed_when: false
+      failed_when: discovered_chronyd_options.rc not in [ 0, 1, 2 ]
+      check_mode: false
+      register: discovered_chronyd_options
 
     - name: "2.3.1.1 | PATCH | Ensure chrony is configured | Run chronyd as the chrony user"
-      when: suse16cis_time_sync_tool == 'chronyd'
+      when:
+        - suse16cis_time_sync_tool == 'chronyd'
+        - discovered_chronyd_options.rc != 0 or chronyd_options_value is not search(chronyd_user_regex)
       ansible.builtin.lineinfile:
         path: /etc/sysconfig/chronyd
         regexp: '^\s*OPTIONS\s*='
-        line: 'OPTIONS="-u chrony"'
+        line: "OPTIONS={{ chronyd_options_quote }}{{ ('-u chrony ' ~ chronyd_options_value) | trim }}{{ chronyd_options_quote }}"
         create: true
         owner: root
         group: root
         mode: 'u-x,go-wx'
+      vars:
+        chronyd_user_regex: '(^|\s)-u\s+chrony(\s|$)'
+        chronyd_options_raw: "{{ ((discovered_chronyd_options.stdout_lines | default([''], true) | last).split('=', 1) | last) | trim }}"
+        chronyd_options_value: >-
+          {{ chronyd_options_raw[1:-1] | trim if (chronyd_options_raw | length > 1 and chronyd_options_raw[0] in ['"', "'"] and chronyd_options_raw[-1] == chronyd_options_raw[0]) else chronyd_options_raw }}
+        chronyd_options_quote: >-
+          {{ "'" if '"' in chronyd_options_value else '"' }}
       notify: Restart chronyd
 
 - name: "2.3.1.2 | PATCH | Ensure chrony is enabled and running"
@@ -111,6 +137,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_2.3.1.2
     - time
