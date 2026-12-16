@@ -32,7 +32,6 @@
           set -o pipefail
           awk -F: -v u='{{ suse16cis_playbook_user }}' '$1 == u {print $2; f=1} END {if (!f) print "not found"}' /etc/shadow
       changed_when: false
-      failed_when: false
       check_mode: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
@@ -186,7 +185,9 @@
     file: post.yml
 
 - name: Run post_remediation audit
-  when: run_audit
+  when:
+    - run_audit
+    - not ansible_check_mode
   tags: run_audit
   ansible.builtin.import_tasks:
     file: post_remediation_audit.yml

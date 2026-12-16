@@ -35,6 +35,18 @@
         patterns: '*.pmod'
       register: discovered_crypto_policy_pmods
 
+    - name: "1.6.x | AUDIT | Discover the system-wide crypto policy and policy modules | Check the applied policy matches the policy files"
+      ansible.builtin.shell: |
+        set -o pipefail
+        command -v update-crypto-policies >/dev/null 2>&1 || exit 0
+        update-crypto-policies --check
+      changed_when: false
+      failed_when: discovered_crypto_policy_check.rc not in [0, 1]
+      check_mode: false
+      args:
+        executable: "{{ suse16cis_shell_executable }}"
+      register: discovered_crypto_policy_check
+
 - name: "1.6.2 | PATCH | Ensure system wide crypto policy is not legacy"
   when: suse16cis_rule_1_6_2
   tags:
@@ -50,6 +62,14 @@
       ansible.builtin.set_fact:
         current_crypto_policy: "{{ discovered_system_wide_crypto_policy.stdout.split(':')[0] }}"
       changed_when: discovered_system_wide_crypto_policy.stdout.split(':')[0] != suse16cis_crypto_policy  # noqa: no-handler
+      notify:
+        - Update Crypto Policy
+        - Set Crypto Policy
+
+    - name: "1.6.2 | PATCH | Ensure system wide crypto policy is not legacy | Reapply policy when the policy files changed since it was set"
+      ansible.builtin.debug:
+        msg: "The applied crypto policy does not match its policy files and is set again"
+      changed_when: not ansible_facts['fips'] | default(false) and discovered_crypto_policy_check.rc | default(0) == 1
       notify:
         - Update Crypto Policy
         - Set Crypto Policy

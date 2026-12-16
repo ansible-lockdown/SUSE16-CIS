@@ -59,7 +59,9 @@
     file: cis_1.4.x.yml
 
 - name: "SECTION | 1.5 | Configure Additional Process Hardening"
-  when: not system_is_container
+  when:
+    - not system_is_container
+    - not ansible_check_mode or 'procps' in ansible_facts['packages']
   ansible.builtin.import_tasks:
     file: cis_1.5.x.yml
 

@@ -226,7 +226,7 @@
         grep -P '^(f|z|Z)(?:\+!?|!)?\s+\S+\s+~?[0-7]?[0-7]?[0-7]?(?:[1-7])\s' /usr/lib/tmpfiles.d/systemd.conf | wc -l
       args:
         executable: "{{ suse16cis_shell_executable }}"
-      failed_when: false
+      failed_when: discovered_file_perm_count.rc not in [ 0, 1 ]
       changed_when: false
       check_mode: false
       register: discovered_file_perm_count
@@ -243,7 +243,7 @@
         grep -P '^(f|z|Z)(?:\+!?|!)?\s+\S+\s+~?[0-7]?[0-7]?[0-7]?(?:[1-7])\s' /etc/tmpfiles.d/systemd.conf | wc -l
       args:
         executable: "{{ suse16cis_shell_executable }}"
-      failed_when: false
+      failed_when: discovered_override_file_perm_count.rc not in [ 0, 1 ]
       changed_when: false
       check_mode: false
       register: discovered_override_file_perm_count

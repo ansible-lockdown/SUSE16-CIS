@@ -21,7 +21,6 @@
         set -o pipefail
         awk -F: '($3 == 0 && $1 != "root") { print $1 }' /etc/passwd
       changed_when: false
-      failed_when: false
       check_mode: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
@@ -72,7 +71,7 @@
     - name: "5.4.2.2 | AUDIT | Ensure root is the only GID 0 account | Get members of gid 0"
       ansible.builtin.shell: |
         set -o pipefail
-        awk -F: '($1 !~ /^(root|sync|shutdown|halt|operator)$/ && $4=="0") {print $1}' /etc/passwd
+        awk -F: '($1 !~ /^(root|sync|shutdown|halt|operator)$/ && $4=="0" && $3!="0" && $6 !~ /^\/(root\/?)?$/) {print $1}' /etc/passwd
       changed_when: false
       check_mode: false
       failed_when: discovered_gid0_members.rc not in [ 0, 1 ]
@@ -80,23 +79,54 @@
         executable: "{{ suse16cis_shell_executable }}"
       register: discovered_gid0_members
 
+    - name: "5.4.2.2 | AUDIT | Ensure root is the only GID 0 account | Get gid 0 members left for manual review"
+      ansible.builtin.shell: |
+        set -o pipefail
+        awk -F: '($1 !~ /^(root|sync|shutdown|halt|operator)$/ && $4=="0" && ($3=="0" || $6 ~ /^\/(root\/?)?$/)) {print $1}' /etc/passwd
+      changed_when: false
+      check_mode: false
+      failed_when: discovered_gid0_members_manual.rc not in [ 0, 1 ]
+      args:
+        executable: "{{ suse16cis_shell_executable }}"
+      register: discovered_gid0_members_manual
+
+    - name: "5.4.2.2 | WARN | Ensure root is the only GID 0 account | Warning for members left in gid 0"
+      when: discovered_gid0_members_manual.stdout | length > 0
+      ansible.builtin.debug:
+        msg:
+          - "Warning!! These accounts have UID 0 or home / or /root and are left in GID 0 - changing their primary group would regroup the files under that home. Please resolve manually"
+          - "{{ discovered_gid0_members_manual.stdout_lines }}"
+
+    - name: "5.4.2.2 | WARN | Ensure root is the only GID 0 account | warn_count"
+      when: discovered_gid0_members_manual.stdout | length > 0
+      ansible.builtin.import_tasks:
+        file: warning_facts.yml
+      vars:
+        warn_control_id: "5.4.2.2"
+
     - name: "5.4.2.2 | PATCH | Ensure root is the only GID 0 account | Move users not root out of gid 0"
-      when:
-        - discovered_gid0_members is defined
-        - discovered_gid0_members.stdout | length > 0
+      when: discovered_gid0_members.stdout | length > 0
       block:
         - name: "5.4.2.2 | PATCH | Ensure root is the only GID 0 account | Create a group for each user"
           ansible.builtin.group:
             name: "{{ item }}"
             state: present
           loop: "{{ discovered_gid0_members.stdout_lines }}"
+          register: discovered_gid0_member_groups
 
         - name: "5.4.2.2 | PATCH | Ensure root is the only GID 0 account | Move each user to its own primary group"
+          when: not (ansible_check_mode and item.changed)
           ansible.builtin.user:
-            name: "{{ item }}"
-            group: "{{ item }}"
+            name: "{{ item.item }}"
+            group: "{{ item.item }}"
             create_home: false
-          loop: "{{ discovered_gid0_members.stdout_lines }}"
+          loop: "{{ discovered_gid0_member_groups.results }}"
+          register: discovered_gid0_members_moved
+
+        - name: "5.4.2.2 | PATCH | Ensure root is the only GID 0 account | Refresh the captured passwd data"
+          when: discovered_gid0_members_moved.results | default([]) | selectattr('changed', 'defined') | selectattr('changed') | list | length > 0
+          ansible.builtin.include_tasks:
+            file: parse_etc_password.yml
 
 - name: "5.4.2.3 | AUDIT | Ensure group root is the only GID 0 group"
   when: suse16cis_rule_5_4_2_3
@@ -175,7 +205,7 @@
         set -o pipefail
         { sudo -Hiu root env 2>/dev/null || env -i HOME=/root USER=root LOGNAME=root SHELL=/bin/bash bash -lc env; } | grep '^PATH' | cut -d= -f2
       changed_when: false
-      failed_when: false
+      failed_when: discovered_root_paths.rc not in [ 0, 1 ]
       check_mode: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
@@ -187,7 +217,7 @@
         set -o pipefail
         { sudo -Hiu root env 2>/dev/null || env -i HOME=/root USER=root LOGNAME=root SHELL=/bin/bash bash -lc env; } | grep '^PATH' | cut -d= -f2 | tr ":" "\n"
       changed_when: false
-      failed_when: false
+      failed_when: discovered_root_paths_split.rc not in [ 0, 1 ]
       check_mode: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
