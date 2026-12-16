@@ -157,7 +157,6 @@
   notify: Set Crypto Policy
 
 - name: Set Crypto Policy
-  when: discovered_system_wide_crypto_policy.stdout | default('') != suse16cis_full_crypto_policy
   ansible.builtin.command: |
     update-crypto-policies --set "{{ suse16cis_full_crypto_policy }}"
   changed_when: true
@@ -273,6 +272,16 @@
     - suse16cis_disruption_high
   ansible.builtin.command: pam-config -a --pwhistory --pwhistory-use_authtok
   changed_when: true
+  listen: Update pam-config
+
+- name: Reapply pam_unix use_authtok
+  when:
+    - suse16cis_use_pam_config
+    - suse16cis_rule_5_3_2_4_4
+  ansible.builtin.replace:
+    path: /etc/pam.d/common-password-pc
+    regexp: '^(\s*password\s+\S+\s+pam_unix\.so)(?!.*\buse_authtok\b)'
+    replace: '\1 use_authtok'
   listen: Update pam-config
 
 - name: Set_reboot_required

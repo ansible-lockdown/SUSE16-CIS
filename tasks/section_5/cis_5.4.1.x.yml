@@ -62,7 +62,6 @@
         awk -F: '($2 ~ /^\$.+\$/ && ($5> {{ suse16cis_pass_max_days }} || $5< {{ suse16cis_pass_min_days }} || $5 == -1)){print $1}' /etc/shadow
       changed_when: false
       check_mode: false
-      failed_when: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
       register: discovered_max_days
@@ -107,7 +106,6 @@
         awk -F: '$2 ~ /^\$.+\$/ && $4< {{ suse16cis_pass_min_days }} {print $1}' /etc/shadow
       changed_when: false
       check_mode: false
-      failed_when: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
       register: discovered_min_days
@@ -151,7 +149,6 @@
         awk -F: '$2 ~ /^\$.+\$/ && $6< {{ suse16cis_pass_warn_age }} {print $1}' /etc/shadow
       changed_when: false
       check_mode: false
-      failed_when: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
       register: discovered_warn_days
@@ -200,7 +197,7 @@
         set -o pipefail
         useradd -D | grep -E '^INACTIVE={{ suse16cis_pass_inactive_lock_days }}$' | cut -f2 -d=
       changed_when: false
-      failed_when: false
+      failed_when: discovered_passwdlck_inactive_settings.rc not in [ 0, 1 ]
       check_mode: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
@@ -243,7 +240,6 @@
         set -o pipefail
         echo $(($(date --utc --date "$1" +%s)/86400))
       changed_when: false
-      failed_when: false
       check_mode: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
@@ -254,7 +250,6 @@
         set -o pipefail
         cat /etc/shadow | awk -F: '{if($3>{{ discovered_passwdlck_currentunixtime.stdout }})print$1}'
       changed_when: false
-      failed_when: false
       check_mode: false
       args:
         executable: "{{ suse16cis_shell_executable }}"

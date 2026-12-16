@@ -17,6 +17,7 @@
     file: cis_6.2.1.x.yml
 
 - name: "SECTION | 6.2.2 | Configure Data Retention"
+  when: not ansible_check_mode or 'audit' in ansible_facts['packages']
   ansible.builtin.import_tasks:
     file: cis_6.2.2.x.yml
 
@@ -25,6 +26,7 @@
     file: cis_6.2.3.x.yml
 
 - name: "SECTION | 6.2.4 | Configure auditd File Access"
+  when: not ansible_check_mode or 'audit' in ansible_facts['packages']
   ansible.builtin.import_tasks:
     file: cis_6.2.4.x.yml
 

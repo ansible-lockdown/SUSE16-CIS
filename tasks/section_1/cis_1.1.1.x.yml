@@ -34,7 +34,7 @@
         name: cramfs
         state: absent
       failed_when:
-        - discovered_cramfs_unload.rc | default(0) != 0
+        - discovered_cramfs_unload is failed
         - discovered_cramfs_unload.stderr | default('') is not search('in use|builtin')
       register: discovered_cramfs_unload
 
@@ -78,7 +78,7 @@
         name: firewire-core
         state: absent
       failed_when:
-        - discovered_firewire_core_unload.rc | default(0) != 0
+        - discovered_firewire_core_unload is failed
         - discovered_firewire_core_unload.stderr | default('') is not search('in use|builtin')
       register: discovered_firewire_core_unload
 
@@ -123,7 +123,7 @@
         name: freevxfs
         state: absent
       failed_when:
-        - discovered_freevxfs_unload.rc | default(0) != 0
+        - discovered_freevxfs_unload is failed
         - discovered_freevxfs_unload.stderr | default('') is not search('in use|builtin')
       register: discovered_freevxfs_unload
 
@@ -168,7 +168,7 @@
         name: hfs
         state: absent
       failed_when:
-        - discovered_hfs_unload.rc | default(0) != 0
+        - discovered_hfs_unload is failed
         - discovered_hfs_unload.stderr | default('') is not search('in use|builtin')
       register: discovered_hfs_unload
 
@@ -213,7 +213,7 @@
         name: hfsplus
         state: absent
       failed_when:
-        - discovered_hfsplus_unload.rc | default(0) != 0
+        - discovered_hfsplus_unload is failed
         - discovered_hfsplus_unload.stderr | default('') is not search('in use|builtin')
       register: discovered_hfsplus_unload
 
@@ -258,7 +258,7 @@
         name: jffs2
         state: absent
       failed_when:
-        - discovered_jffs2_unload.rc | default(0) != 0
+        - discovered_jffs2_unload is failed
         - discovered_jffs2_unload.stderr | default('') is not search('in use|builtin')
       register: discovered_jffs2_unload
 
@@ -302,7 +302,7 @@
         name: overlay
         state: absent
       failed_when:
-        - discovered_overlay_unload.rc | default(0) != 0
+        - discovered_overlay_unload is failed
         - discovered_overlay_unload.stderr | default('') is not search('in use|builtin')
       register: discovered_overlay_unload
 
@@ -346,7 +346,7 @@
         name: squashfs
         state: absent
       failed_when:
-        - discovered_squashfs_unload.rc | default(0) != 0
+        - discovered_squashfs_unload is failed
         - discovered_squashfs_unload.stderr | default('') is not search('in use|builtin')
       register: discovered_squashfs_unload
 
@@ -390,7 +390,7 @@
         name: udf
         state: absent
       failed_when:
-        - discovered_udf_unload.rc | default(0) != 0
+        - discovered_udf_unload is failed
         - discovered_udf_unload.stderr | default('') is not search('in use|builtin')
       register: discovered_udf_unload
 

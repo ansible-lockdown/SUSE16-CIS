@@ -1,7 +1,9 @@
 ---
 
 - name: "2.3.1.1 | PATCH | Ensure chrony is configured"
-  when: suse16cis_rule_2_3_1_1
+  when:
+    - suse16cis_rule_2_3_1_1
+    - not ansible_check_mode or 'chrony' in ansible_facts['packages']
   tags:
     - level1-server
     - level1-workstation
@@ -133,7 +135,9 @@
       notify: Restart chronyd
 
 - name: "2.3.1.2 | PATCH | Ensure chrony is enabled and running"
-  when: suse16cis_rule_2_3_1_2
+  when:
+    - suse16cis_rule_2_3_1_2
+    - not ansible_check_mode or 'chrony' in ansible_facts['packages']
   tags:
     - level1-server
     - level1-workstation

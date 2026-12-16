@@ -21,7 +21,9 @@
   register: prelim_ipv6_kernel
 
 - name: "PRELIM | Include pre-remediation audit tasks"
-  when: run_audit or audit_only
+  when:
+    - run_audit or audit_only
+    - not ansible_check_mode
   tags: run_audit
   ansible.builtin.import_tasks: pre_remediation_audit.yml
 
@@ -201,7 +203,7 @@
           [ -n "$v" ] && { echo "$v"; exit 0; }
         done
       changed_when: false
-      failed_when: false
+      failed_when: prelim_uid_min_id.rc not in [ 0, 1 ]
       check_mode: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
@@ -216,7 +218,7 @@
           [ -n "$v" ] && { echo "$v"; exit 0; }
         done
       changed_when: false
-      failed_when: false
+      failed_when: prelim_uid_max_id.rc not in [ 0, 1 ]
       check_mode: false
       args:
         executable: "{{ suse16cis_shell_executable }}"

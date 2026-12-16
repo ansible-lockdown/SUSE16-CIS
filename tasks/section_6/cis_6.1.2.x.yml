@@ -22,6 +22,7 @@
   when:
     - suse16cis_syslog == 'rsyslog'
     - suse16cis_rule_6_1_2_2
+    - not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
   tags:
     - level1-server
     - level1-workstation
@@ -82,6 +83,7 @@
   when:
     - suse16cis_syslog == 'rsyslog'
     - suse16cis_rule_6_1_2_4
+    - not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
   tags:
     - level1-server
     - level1-workstation
@@ -102,6 +104,7 @@
   when:
     - suse16cis_syslog == 'rsyslog'
     - suse16cis_rule_6_1_2_5
+    - not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
   tags:
     - level1-server
     - level1-workstation
@@ -200,6 +203,7 @@
     - suse16cis_rule_6_1_2_6
     - suse16cis_remote_log_server
     - not suse16cis_rule_6_1_2_10
+    - not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
   tags:
     - level1-server
     - level1-workstation
@@ -225,6 +229,7 @@
   when:
     - suse16cis_syslog == 'rsyslog'
     - suse16cis_rule_6_1_2_7
+    - not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
   tags:
     - level1-server
     - level1-workstation
@@ -279,6 +284,7 @@
         state: present
 
     - name: "6.1.2.8 | PATCH | Ensure logrotate is configured | scheduled"
+      when: not ansible_check_mode or 'logrotate' in ansible_facts['packages']
       ansible.builtin.systemd:
         name: logrotate.timer
         state: started
@@ -312,6 +318,7 @@
     - suse16cis_syslog == 'rsyslog'
     - suse16cis_rule_6_1_2_10
     - suse16cis_remote_log_server
+    - not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
   tags:
     - level2-server
     - level2-workstation
@@ -337,6 +344,7 @@
   when:
     - suse16cis_syslog == 'rsyslog'
     - suse16cis_rule_6_1_2_11
+    - not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
   tags:
     - level2-server
     - level2-workstation

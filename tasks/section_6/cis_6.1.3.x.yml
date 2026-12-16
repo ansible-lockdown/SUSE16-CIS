@@ -41,6 +41,32 @@
             mode: 'u-x,go-wx'
           notify: Reload systemctl
 
+    - name: "6.1.3.1 | AUDIT | Ensure access to all logfiles has been configured | Discover the vendor boot.log tmpfiles entry"
+      ansible.builtin.stat:
+        path: /usr/lib/tmpfiles.d/plymouth.conf
+      register: discovered_plymouth_tmpfiles
+
+    - name: "6.1.3.1 | PATCH | Ensure access to all logfiles has been configured | Create boot.log without group write or other access"
+      when: discovered_plymouth_tmpfiles.stat.exists
+      block:
+        - name: "6.1.3.1 | PATCH | Ensure access to all logfiles has been configured | Create boot.log without group write or other access | Copy the vendor tmpfiles entry"
+          ansible.builtin.copy:
+            src: /usr/lib/tmpfiles.d/plymouth.conf
+            dest: /etc/tmpfiles.d/plymouth.conf
+            remote_src: true
+            force: false
+            owner: root
+            group: root
+            mode: 'u-x,go-wx'
+          register: discovered_plymouth_tmpfiles_copy
+
+        - name: "6.1.3.1 | PATCH | Ensure access to all logfiles has been configured | Create boot.log without group write or other access | Set mode"
+          when: not (ansible_check_mode and discovered_plymouth_tmpfiles_copy is changed)
+          ansible.builtin.replace:
+            path: /etc/tmpfiles.d/plymouth.conf
+            regexp: '^([fF]\+?\s+/var/log/boot\.log\s+)(?!0640\s)\S+(\s)'
+            replace: '\g<1>0640\g<2>'
+
     - name: "6.1.3.1 | AUDIT | Ensure access to all logfiles has been configured | Read valid login shells"
       ansible.builtin.command: awk '/^[[:space:]]*\// { print $1 }' /etc/shells
       changed_when: false

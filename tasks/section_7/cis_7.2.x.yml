@@ -14,7 +14,6 @@
     - name: "7.2.1 | AUDIT | Ensure accounts in /etc/passwd use shadowed passwords | Get users not using shadowed passwords"
       ansible.builtin.command: awk -F':' '($2 != "x" ) { print $1}' /etc/passwd
       changed_when: false
-      failed_when: false
       check_mode: false
       register: discovered_nonshadowed_users
 
@@ -117,7 +116,6 @@
         set -o pipefail
         awk -F: '{if ($3 in uid) print $1 ; else uid[$3]}' /etc/passwd
       changed_when: false
-      failed_when: false
       check_mode: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
@@ -155,7 +153,6 @@
         set -o pipefail
         awk -F: '{if ($3 in users) print $1 ; else users[$3]}' /etc/group
       changed_when: false
-      failed_when: false
       check_mode: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
@@ -193,7 +190,6 @@
         set -o pipefail
         awk -F: '{if ($1 in users) print $1 ; else users[$1]}' /etc/passwd
       changed_when: false
-      failed_when: false
       check_mode: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
@@ -231,7 +227,6 @@
         set -o pipefail
         getent group | cut -d: -f1 | sort | uniq -d
       changed_when: false
-      failed_when: false
       check_mode: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
@@ -298,6 +293,7 @@
             state: present
 
         - name: "7.2.8 | PATCH | Ensure local interactive user home directories are configured | Set group ACL"
+          when: not ansible_check_mode or 'acl' in ansible_facts['packages']
           ansible.posix.acl:
             path: "{{ item }}"
             default: true
@@ -307,6 +303,7 @@
           loop: "{{ discovered_interactive_homes.results | default([]) | selectattr('stat.isdir', 'defined') | selectattr('stat.isdir') | map(attribute='item') | list }}"
 
         - name: "7.2.8 | PATCH | Ensure local interactive user home directories are configured | Set other ACL"
+          when: not ansible_check_mode or 'acl' in ansible_facts['packages']
           ansible.posix.acl:
             path: "{{ item }}"
             default: true
@@ -430,7 +427,6 @@
         set -o pipefail
         awk -F: '($2 != "x" && $2 != "!" && $2 != "") { print $1 }' /etc/group
       changed_when: false
-      failed_when: false
       check_mode: false
       args:
         executable: "{{ suse16cis_shell_executable }}"

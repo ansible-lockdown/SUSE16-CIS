@@ -5,12 +5,30 @@
 ## CIS Benchmark 1.0.0
 ## December 2026 - QA fixes
 
+- discovery commands no longer hide errors with failed_when false (main, prelim, 5.4.x, 6.1.1.7, 6.2.4.x, 7.2.x)
+- check mode skips tasks whose package is not installed (chrony, cron, sudo, rsyslog, logrotate, audit, aide, acl)
+- check mode skips 1.5 and 3.3 sysctl tasks without procps, 4.1.2 without firewalld, 6.3.2 aide cron without cron
+- pre and post remediation audits skipped in check mode
+- 1.1.1.x: fs_with_cves.sh reports loaded modules, exact module name match
+- 1.1.1.x, 3.2.x module unload failures without a return code no longer pass
+- 1.2.2.1 update retried once when a Python update interrupts the package module
+- 1.6.x crypto policy reapplied when the policy files changed
+- 1.8.6 every Enable=true in the xdmcp section commented out
+- 4.1.3 skipped in check mode when firewalld is not installed, wait skipped in check mode
+- 5.3.2.4.4 pam_unix use_authtok reapplied after pam-config updates
+- 5.4.2.2 uid 0 and root-home accounts warned, not moved
+- 6.1.3.1 boot.log mode kept across reboots (tmpfiles override)
+- 6.2.1.2 loaded audit rules flushed before each load, auditd starts when rules.d already has rules
+- audit output fetch and copy warn when a file cannot be collected
 - previous audit content no longer removed before copy
 - ci: PR pipelines triggered by pull_request, not pull_request_target; fork and Dependabot PRs skipped
 - ci: first-interaction welcome job removed
 - ci: PR pipelines merged into lockdown_workflow.yml
 - ci: each run publishes its result as a pipeline badge
 - ci: test instance destroyed unless debug is enabled
+- ci: subscriber release tag (sub-cisX.Y.Z-rN) created on each merge
+- ci: Dependabot minor and patch updates merged automatically
+- ci: aws-actions/configure-aws-credentials 6.3.3
 - README: pipeline badges read the published results
 
 ## November 2026 - QA fixes

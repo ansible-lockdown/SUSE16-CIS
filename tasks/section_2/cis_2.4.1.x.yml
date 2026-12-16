@@ -1,7 +1,9 @@
 ---
 
 - name: "2.4.1.1 | PATCH | Ensure cron daemon is enabled and active"
-  when: suse16cis_rule_2_4_1_1
+  when:
+    - suse16cis_rule_2_4_1_1
+    - not ansible_check_mode or 'cron' in ansible_facts['packages'] or 'cronie' in ansible_facts['packages']
   tags:
     - level1-server
     - level1-workstation
@@ -20,7 +22,9 @@
     enabled: true
 
 - name: "2.4.1.2 | PATCH | Ensure access to /etc/crontab is configured"
-  when: suse16cis_rule_2_4_1_2
+  when:
+    - suse16cis_rule_2_4_1_2
+    - not ansible_check_mode or 'cron' in ansible_facts['packages'] or 'cronie' in ansible_facts['packages']
   tags:
     - level1-server
     - level1-workstation
