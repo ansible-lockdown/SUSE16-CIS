@@ -1,23 +1,23 @@
 {{ file_managed_by_ansible }}
 
 # IPv4 Network sysctl
-{% if suse16cis_rule_3_3_1_1 %}
+{% if suse16cis_rule_3_3_1_1 and not suse16cis_is_router %}
 # CIS 3.3.1.1
 net.ipv4.ip_forward = 0
 {% endif %}
-{% if suse16cis_rule_3_3_1_2 %}
+{% if suse16cis_rule_3_3_1_2 and not suse16cis_is_router %}
 # CIS 3.3.1.2
 net.ipv4.conf.all.forwarding = 0
 {% endif %}
-{% if suse16cis_rule_3_3_1_3 %}
+{% if suse16cis_rule_3_3_1_3 and not suse16cis_is_router %}
 # CIS 3.3.1.3
 net.ipv4.conf.default.forwarding = 0
 {% endif %}
-{% if suse16cis_rule_3_3_1_4 %}
+{% if suse16cis_rule_3_3_1_4 and not suse16cis_is_router %}
 # CIS 3.3.1.4
 net.ipv4.conf.all.send_redirects = 0
 {% endif %}
-{% if suse16cis_rule_3_3_1_5 %}
+{% if suse16cis_rule_3_3_1_5 and not suse16cis_is_router %}
 # CIS 3.3.1.5
 net.ipv4.conf.default.send_redirects = 0
 {% endif %}
@@ -53,11 +53,11 @@ net.ipv4.conf.all.rp_filter = 1
 # CIS 3.3.1.13
 net.ipv4.conf.default.rp_filter = 1
 {% endif %}
-{% if suse16cis_rule_3_3_1_14 %}
+{% if suse16cis_rule_3_3_1_14 and not suse16cis_is_router %}
 # CIS 3.3.1.14
 net.ipv4.conf.all.accept_source_route = 0
 {% endif %}
-{% if suse16cis_rule_3_3_1_15 %}
+{% if suse16cis_rule_3_3_1_15 and not suse16cis_is_router %}
 # CIS 3.3.1.15
 net.ipv4.conf.default.accept_source_route = 0
 {% endif %}

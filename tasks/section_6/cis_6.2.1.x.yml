@@ -5,6 +5,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.1.1
@@ -20,19 +21,34 @@
   when:
     - suse16cis_rule_6_2_1_2
     - not system_is_container
+    - not ansible_check_mode or 'audit' in ansible_facts['packages']
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.1.2
     - NIST800-53R5_AU-2
     - NIST800-53R5_AU-12
     - NIST800-53R5_SI-5
-  ansible.builtin.systemd:
-    name: auditd
-    state: started
-    enabled: true
+  block:
+    - name: "6.2.1.2 | PATCH | Ensure auditd service is enabled and active | Flush loaded rules before each load"
+      ansible.builtin.lineinfile:
+        path: /etc/audit/rules.d/01-initialize.rules
+        regexp: '^\s*-D\s*$'
+        line: '-D'
+        insertbefore: BOF
+        create: true
+        owner: root
+        group: root
+        mode: 'u-x,g-wx,o-rwx'
+
+    - name: "6.2.1.2 | PATCH | Ensure auditd service is enabled and active | Start auditd"
+      ansible.builtin.systemd:
+        name: auditd
+        state: started
+        enabled: true
 
 - name: "6.2.1.3 | PATCH | Ensure auditing for processes that start prior to auditd is enabled"
   when:
@@ -41,6 +57,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - grub
@@ -67,6 +84,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - grub

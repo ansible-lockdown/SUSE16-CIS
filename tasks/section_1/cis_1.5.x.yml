@@ -1,130 +1,219 @@
 ---
 
+- name: "1.5.x | AUDIT | Discover sysctl configuration files read by systemd-sysctl"
+  when: suse16cis_rule_1_5_1 or suse16cis_rule_1_5_2 or suse16cis_rule_1_5_3 or suse16cis_rule_1_5_4 or suse16cis_rule_1_5_5 or suse16cis_rule_1_5_6 or suse16cis_rule_1_5_7
+  tags: always
+  ansible.builtin.shell: |
+    set -o pipefail
+    l_systemdsysctl="$(readlink -e /usr/lib/systemd/systemd-sysctl || readlink -e /lib/systemd/systemd-sysctl)" || exit 0
+    { "$l_systemdsysctl" --cat-config 2>/dev/null || true; } | { grep -Po '^#\s*\K/\S+\.conf\b' || true; } | while read -r l_file; do readlink -e "$l_file" || true; done | sort -u
+  changed_when: false
+  check_mode: false
+  args:
+    executable: "{{ suse16cis_shell_executable }}"
+  register: discovered_kernel_sysctl_conf_files
+
 - name: "1.5.1 | PATCH | Ensure fs.protected_hardlinks is configured"
   when: suse16cis_rule_1_5_1
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.5.1
     - NIST800-53R5_CM-6
-  ansible.posix.sysctl:
-    name: fs.protected_hardlinks
-    value: '1'
-    state: present
-    sysctl_file: "{{ suse16cis_sysctl_kernel_conf }}"
-    reload: true
-    sysctl_set: true
-    ignoreerrors: true
+  block:
+    - name: "1.5.1 | PATCH | Ensure fs.protected_hardlinks is configured | Comment out conflicting entries"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^([ \t]*-?fs[./]protected_hardlinks[ \t]*=[ \t]*(?![ \t]|1\b).*)$'
+        replace: '# \1'
+      loop: "{{ discovered_kernel_sysctl_conf_files.stdout_lines | difference([suse16cis_sysctl_kernel_conf]) }}"
+
+    - name: "1.5.1 | PATCH | Ensure fs.protected_hardlinks is configured | Set running and persistent value"
+      ansible.posix.sysctl:
+        name: fs.protected_hardlinks
+        value: '1'
+        sysctl_file: "{{ suse16cis_sysctl_kernel_conf }}"
+        state: present
+        sysctl_set: true
+        reload: false
 
 - name: "1.5.2 | PATCH | Ensure fs.protected_symlinks is configured"
   when: suse16cis_rule_1_5_2
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - rule_1.5.2
     - NIST800-53R5_CM-6
-  ansible.posix.sysctl:
-    name: fs.protected_symlinks
-    value: '1'
-    state: present
-    sysctl_file: "{{ suse16cis_sysctl_kernel_conf }}"
-    reload: true
-    sysctl_set: true
-    ignoreerrors: true
+  block:
+    - name: "1.5.2 | PATCH | Ensure fs.protected_symlinks is configured | Comment out conflicting entries"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^([ \t]*-?fs[./]protected_symlinks[ \t]*=[ \t]*(?![ \t]|1\b).*)$'
+        replace: '# \1'
+      loop: "{{ discovered_kernel_sysctl_conf_files.stdout_lines | difference([suse16cis_sysctl_kernel_conf]) }}"
+
+    - name: "1.5.2 | PATCH | Ensure fs.protected_symlinks is configured | Set running and persistent value"
+      ansible.posix.sysctl:
+        name: fs.protected_symlinks
+        value: '1'
+        sysctl_file: "{{ suse16cis_sysctl_kernel_conf }}"
+        state: present
+        sysctl_set: true
+        reload: false
 
 - name: "1.5.3 | PATCH | Ensure fs.suid_dumpable is configured"
   when: suse16cis_rule_1_5_3
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.5.3
     - NIST800-53R5_CM-6
-  ansible.posix.sysctl:
-    name: fs.suid_dumpable
-    value: '0'
-    state: present
-    sysctl_file: "{{ suse16cis_sysctl_kernel_conf }}"
-    reload: true
-    sysctl_set: true
-    ignoreerrors: true
+  block:
+    - name: "1.5.3 | PATCH | Ensure fs.suid_dumpable is configured | Comment out conflicting entries"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^([ \t]*-?fs[./]suid_dumpable[ \t]*=[ \t]*(?![ \t]|0\b).*)$'
+        replace: '# \1'
+      loop: "{{ discovered_kernel_sysctl_conf_files.stdout_lines | difference([suse16cis_sysctl_kernel_conf]) }}"
+
+    - name: "1.5.3 | PATCH | Ensure fs.suid_dumpable is configured | Set running and persistent value"
+      ansible.posix.sysctl:
+        name: fs.suid_dumpable
+        value: '0'
+        sysctl_file: "{{ suse16cis_sysctl_kernel_conf }}"
+        state: present
+        sysctl_set: true
+        reload: false
 
 - name: "1.5.4 | PATCH | Ensure kernel.dmesg_restrict is configured"
   when: suse16cis_rule_1_5_4
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.5.4
     - NIST800-53R5_SC-2
     - NIST800-53R5_SC-4
-  ansible.posix.sysctl:
-    name: kernel.dmesg_restrict
-    value: '1'
-    state: present
-    sysctl_file: "{{ suse16cis_sysctl_kernel_conf }}"
-    reload: true
-    sysctl_set: true
-    ignoreerrors: true
+  block:
+    - name: "1.5.4 | PATCH | Ensure kernel.dmesg_restrict is configured | Comment out conflicting entries"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^([ \t]*-?kernel[./]dmesg_restrict[ \t]*=[ \t]*(?![ \t]|1\b).*)$'
+        replace: '# \1'
+      loop: "{{ discovered_kernel_sysctl_conf_files.stdout_lines | difference([suse16cis_sysctl_kernel_conf]) }}"
+
+    - name: "1.5.4 | PATCH | Ensure kernel.dmesg_restrict is configured | Set running and persistent value"
+      ansible.posix.sysctl:
+        name: kernel.dmesg_restrict
+        value: '1'
+        sysctl_file: "{{ suse16cis_sysctl_kernel_conf }}"
+        state: present
+        sysctl_set: true
+        reload: false
 
 - name: "1.5.5 | PATCH | Ensure kernel.kptr_restrict is configured"
   when: suse16cis_rule_1_5_5
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.5.5
     - NIST800-53R5_CM-6
-  ansible.posix.sysctl:
-    name: kernel.kptr_restrict
-    value: '{{ suse16cis_kernel_kptr_restrict }}'
-    state: present
-    sysctl_file: "{{ suse16cis_sysctl_kernel_conf }}"
-    reload: true
-    sysctl_set: true
-    ignoreerrors: true
+  block:
+    - name: "1.5.5 | PATCH | Ensure kernel.kptr_restrict is configured | Comment out conflicting entries"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^([ \t]*-?kernel[./]kptr_restrict[ \t]*=[ \t]*(?![ \t]|[12]\b).*)$'
+        replace: '# \1'
+      loop: "{{ discovered_kernel_sysctl_conf_files.stdout_lines | difference([suse16cis_sysctl_kernel_conf]) }}"
+
+    - name: "1.5.5 | AUDIT | Ensure kernel.kptr_restrict is configured | Discover running value"
+      ansible.builtin.command: sysctl -n kernel.kptr_restrict
+      changed_when: false
+      check_mode: false
+      register: discovered_kptr_restrict
+
+    - name: "1.5.5 | PATCH | Ensure kernel.kptr_restrict is configured | Set persistent value and running value when not 1 or 2"
+      ansible.posix.sysctl:
+        name: kernel.kptr_restrict
+        value: '{{ suse16cis_kernel_kptr_restrict }}'
+        sysctl_file: "{{ suse16cis_sysctl_kernel_conf }}"
+        state: present
+        sysctl_set: "{{ discovered_kptr_restrict.stdout not in ['1', '2'] }}"
+        reload: false
 
 - name: "1.5.6 | PATCH | Ensure kernel.randomize_va_space is configured"
   when: suse16cis_rule_1_5_6
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.5.6
     - NIST800-53R5_SI-16
-  ansible.posix.sysctl:
-    name: kernel.randomize_va_space
-    value: '2'
-    state: present
-    sysctl_file: "{{ suse16cis_sysctl_kernel_conf }}"
-    reload: true
-    sysctl_set: true
-    ignoreerrors: true
+  block:
+    - name: "1.5.6 | PATCH | Ensure kernel.randomize_va_space is configured | Comment out conflicting entries"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^([ \t]*-?kernel[./]randomize_va_space[ \t]*=[ \t]*(?![ \t]|2\b).*)$'
+        replace: '# \1'
+      loop: "{{ discovered_kernel_sysctl_conf_files.stdout_lines | difference([suse16cis_sysctl_kernel_conf]) }}"
+
+    - name: "1.5.6 | PATCH | Ensure kernel.randomize_va_space is configured | Set running and persistent value"
+      ansible.posix.sysctl:
+        name: kernel.randomize_va_space
+        value: '2'
+        sysctl_file: "{{ suse16cis_sysctl_kernel_conf }}"
+        state: present
+        sysctl_set: true
+        reload: false
 
 - name: "1.5.7 | PATCH | Ensure kernel.yama.ptrace_scope is configured"
   when: suse16cis_rule_1_5_7
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.5.7
     - NIST800-53R5_CM-6
-  ansible.posix.sysctl:
-    name: kernel.yama.ptrace_scope
-    value: '{{ suse16cis_kernel_yama_ptrace_scope }}'
-    state: present
-    sysctl_file: "{{ suse16cis_sysctl_kernel_conf }}"
-    reload: true
-    sysctl_set: true
-    ignoreerrors: true
+  block:
+    - name: "1.5.7 | PATCH | Ensure kernel.yama.ptrace_scope is configured | Comment out conflicting entries"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^([ \t]*-?kernel[./]yama[./]ptrace_scope[ \t]*=[ \t]*(?![ \t]|[123]\b).*)$'
+        replace: '# \1'
+      loop: "{{ discovered_kernel_sysctl_conf_files.stdout_lines | difference([suse16cis_sysctl_kernel_conf]) }}"
+
+    - name: "1.5.7 | AUDIT | Ensure kernel.yama.ptrace_scope is configured | Discover running value"
+      ansible.builtin.command: sysctl -n kernel.yama.ptrace_scope
+      changed_when: false
+      check_mode: false
+      register: discovered_yama_ptrace_scope
+
+    - name: "1.5.7 | PATCH | Ensure kernel.yama.ptrace_scope is configured | Set persistent value and running value when not 1, 2 or 3"
+      ansible.posix.sysctl:
+        name: kernel.yama.ptrace_scope
+        value: '{{ suse16cis_kernel_yama_ptrace_scope }}'
+        sysctl_file: "{{ suse16cis_sysctl_kernel_conf }}"
+        state: present
+        sysctl_set: "{{ discovered_yama_ptrace_scope.stdout not in ['1', '2', '3'] }}"
+        reload: false
 
 - name: "1.5.8 | PATCH | Ensure systemd-coredump ProcessSizeMax is configured"
   when: suse16cis_rule_1_5_8
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.5.8
     - NIST800-53R5_CM-6
@@ -137,22 +226,17 @@
         group: root
         mode: 'go-w'
 
-    - name: "1.5.8 | PATCH | Ensure systemd-coredump ProcessSizeMax is configured | Ensure [Coredump] section header"
-      ansible.builtin.lineinfile:
+    - name: "1.5.8 | PATCH | Ensure systemd-coredump ProcessSizeMax is configured | Set ProcessSizeMax=0"
+      community.general.ini_file:
         path: /etc/systemd/coredump.conf.d/60-cis.conf
-        line: '[Coredump]'
+        section: Coredump
+        option: ProcessSizeMax
+        value: '0'
+        no_extra_spaces: true
         create: true
         owner: root
         group: root
         mode: 'go-wx'
-        insertbefore: BOF
-
-    - name: "1.5.8 | PATCH | Ensure systemd-coredump ProcessSizeMax is configured | Set ProcessSizeMax=0"
-      ansible.builtin.lineinfile:
-        path: /etc/systemd/coredump.conf.d/60-cis.conf
-        regexp: '^ProcessSizeMax\s*='
-        line: 'ProcessSizeMax=0'
-        insertafter: '^\[Coredump\]'
       notify: Reload systemctl
 
 - name: "1.5.9 | PATCH | Ensure systemd-coredump Storage is configured"
@@ -160,6 +244,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.5.9
     - NIST800-53R5_CM-6
@@ -172,20 +257,15 @@
         group: root
         mode: 'go-w'
 
-    - name: "1.5.9 | PATCH | Ensure systemd-coredump Storage is configured | Ensure [Coredump] section header"
-      ansible.builtin.lineinfile:
+    - name: "1.5.9 | PATCH | Ensure systemd-coredump Storage is configured | Set Storage=none"
+      community.general.ini_file:
         path: /etc/systemd/coredump.conf.d/60-cis.conf
-        line: '[Coredump]'
+        section: Coredump
+        option: Storage
+        value: 'none'
+        no_extra_spaces: true
         create: true
         owner: root
         group: root
         mode: 'go-wx'
-        insertbefore: BOF
-
-    - name: "1.5.9 | PATCH | Ensure systemd-coredump Storage is configured | Set Storage=none"
-      ansible.builtin.lineinfile:
-        path: /etc/systemd/coredump.conf.d/60-cis.conf
-        regexp: '^Storage\s*='
-        line: 'Storage=none'
-        insertafter: '^\[Coredump\]'
       notify: Reload systemctl

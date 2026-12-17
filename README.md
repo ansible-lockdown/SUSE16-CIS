@@ -44,11 +44,11 @@
 ![Release Branch](https://img.shields.io/badge/Release%20Branch-Main-brightgreen)
 ![Release Tag](https://img.shields.io/github/v/tag/ansible-lockdown/SUSE16-CIS?label=Release%20Tag&&color=success)
 ![Main Release Date](https://img.shields.io/github/release-date/ansible-lockdown/SUSE16-CIS?label=Release%20Date)
-![Benchmark Version Main](https://img.shields.io/endpoint?url=https://ansible-lockdown.github.io/github_linux_IaC/badges/SUSE16-CIS/benchmark-version-main.json)
-![Benchmark Version Devel](https://img.shields.io/endpoint?url=https://ansible-lockdown.github.io/github_linux_IaC/badges/SUSE16-CIS/benchmark-version-devel.json)
+![Benchmark Version Main](https://img.shields.io/badge/dynamic/yaml?url=https://raw.githubusercontent.com/ansible-lockdown/SUSE16-CIS/main/defaults/main/main.yml&query=$.benchmark_version&label=Benchmark%20Version%20Main)
+![Benchmark Version Devel](https://img.shields.io/badge/dynamic/yaml?url=https://raw.githubusercontent.com/ansible-lockdown/SUSE16-CIS/devel/defaults/main/main.yml&query=$.benchmark_version&label=Benchmark%20Version%20Devel)
 
-[![Main Pipeline Status](https://github.com/ansible-lockdown/SUSE16-CIS/actions/workflows/main_pipeline_validation.yml/badge.svg?)](https://github.com/ansible-lockdown/SUSE16-CIS/actions/workflows/main_pipeline_validation.yml)
-[![Devel Pipeline Status](https://github.com/ansible-lockdown/SUSE16-CIS/actions/workflows/devel_pipeline_validation.yml/badge.svg?)](https://github.com/ansible-lockdown/SUSE16-CIS/actions/workflows/devel_pipeline_validation.yml)
+[![Main Pipeline Status](https://img.shields.io/endpoint?url=https://ansible-lockdown.github.io/github_linux_IaC/badges/SUSE16-CIS/pipeline-main.json)](https://github.com/ansible-lockdown/SUSE16-CIS/actions/workflows/lockdown_workflow.yml)
+[![Devel Pipeline Status](https://img.shields.io/endpoint?url=https://ansible-lockdown.github.io/github_linux_IaC/badges/SUSE16-CIS/pipeline-devel.json)](https://github.com/ansible-lockdown/SUSE16-CIS/actions/workflows/lockdown_workflow.yml)
 
 ![Devel Commits](https://img.shields.io/github/commit-activity/m/ansible-lockdown/SUSE16-CIS/devel?color=dark%20green&label=Devel%20Branch%20Commits)
 ![Open Issues](https://img.shields.io/github/issues-raw/ansible-lockdown/SUSE16-CIS?label=Open%20Issues)
@@ -59,7 +59,7 @@
 
 ![Private Release Branch](https://img.shields.io/endpoint?url=https://ansible-lockdown.github.io/github_linux_IaC/badges/Private-SUSE16-CIS/release-branch.json)
 ![Private Benchmark Version](https://img.shields.io/endpoint?url=https://ansible-lockdown.github.io/github_linux_IaC/badges/Private-SUSE16-CIS/benchmark-version.json)
-[![Private Remediate Pipeline](https://img.shields.io/endpoint?url=https://ansible-lockdown.github.io/github_linux_IaC/badges/Private-SUSE16-CIS/remediate.json)](https://github.com/ansible-lockdown/Private-SUSE16-CIS/actions/workflows/main_pipeline_validation.yml)
+[![Private Remediate Pipeline](https://img.shields.io/endpoint?url=https://ansible-lockdown.github.io/github_linux_IaC/badges/Private-SUSE16-CIS/pipeline-benchmark_v1.0.0.json)](https://github.com/ansible-lockdown/Private-SUSE16-CIS/actions/workflows/lockdown_workflow.yml)
 ![Private Pull Requests](https://img.shields.io/endpoint?url=https://ansible-lockdown.github.io/github_linux_IaC/badges/Private-SUSE16-CIS/prs.json)
 ![Private Closed Issues](https://img.shields.io/endpoint?url=https://ansible-lockdown.github.io/github_linux_IaC/badges/Private-SUSE16-CIS/issues-closed.json)
 
@@ -76,7 +76,7 @@ rather a remediation tool to be used after an audit has been conducted.
   review the role for any site specific changes that are needed.
 - To use a release version, point to the main branch and the release for the benchmark you wish to work with.
 - This is a Tumbleweed deployment, not Leap.
-- Based on and tested against the 20260618 snapshot. If you are using an older snapshot, update first; snapshots carry a large number of changes.
+- CIS sshd settings are written to one drop-in, `/etc/ssh/sshd_config.d/00-cis-sshd.conf` (`suse16cis_sshd_cis_conf`), which sshd reads before other drop-ins.
 
 ---
 
@@ -97,7 +97,7 @@ rather a remediation tool to be used after an audit has been conducted.
 
 - SUSE 16 (openSUSE Tumbleweed)
 - ansible-core 2.16.1 or newer
-- Collections listed in [collections/requirements.yml](collections/requirements.yml): `community.general`, `community.crypto`, `ansible.posix`
+- Collections listed in [collections/requirements.yml](collections/requirements.yml): `community.general`, `ansible.posix`
 - If using the audit: access to download or add the goss binary and audit content to the system (other options are
   available for getting the content onto the host)
 
@@ -148,6 +148,9 @@ It is possible to only run level 1 or level 2 controls for CIS. This is managed 
 - level2-server
 - level2-workstation
 
+Select a level with `--tags`, for example `--tags level1-server`. Do not use `--skip-tags level2-server,level2-workstation`
+to leave out Level 2: a control that is Level 1 Server and Level 2 Workstation carries both tags and would be skipped too.
+
 The level variables in `defaults/main/main.yml` also need to reflect this, as they control the testing that takes place if
 you are using the audit component.
 
@@ -165,6 +168,7 @@ tagged with `cramfs`.
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.1.1.1
     - cramfs
@@ -187,7 +191,7 @@ tagged with `cramfs`.
 
 ## Auditing
 
-This can be turned on or off with the variables `setup_audit` and `run_audit` in `defaults/main/main.yml`. The value
+This can be turned on or off with the variables `setup_audit` and `run_audit` in `defaults/main/audit.yml`. The value
 is false by default, please refer to the wiki for more details. The role passes its variables to the audit, so only the
 controls that are enabled in the role are checked.
 
@@ -200,21 +204,21 @@ Refer to [SUSE16-CIS-Audit](https://github.com/ansible-lockdown/SUSE16-CIS-Audit
 
 ### Example Audit Summary
 
-This is based on a vagrant image with selections enabled, e.g. no GUI or firewall.
+This is based on a run with the role defaults.
 Note: more tests are run during the audit as we check config and running state.
 
 ```txt
 ok: [default] => {
     "msg": [
-        "The pre remediation audit results are: Count: 763, Failed: 234, Skipped: 4, Duration: 9.741s",
-        "The post remediation audit results are: Count: 763, Failed: 19, Skipped: 4, Duration: 12.725s",
+        "The pre remediation audit results are: Count: 912, Failed: 312, Skipped: 42, Duration: 3.906s",
+        "The post remediation audit results are: Count: 912, Failed: 2, Skipped: 20, Duration: 5.793s",
         "Full breakdown can be found in /opt",
         ""
     ]
 }
 
 PLAY RECAP *******************************************************************************************************************************************
-default                    : ok=270  changed=23   unreachable=0    failed=0    skipped=140  rescued=0    ignored=0
+default                    : ok=613  changed=214  unreachable=0    failed=0    skipped=267  rescued=0    ignored=0
 ```
 
 ---
@@ -270,8 +274,8 @@ molecule test -s default
 
 ## Known Issues
 
-- Section 1.3.1 - SELinux benchmark IDs, AppArmor remediation. The CIS SUSE 16 benchmark labels 1.3.1 with SELinux control titles (for example "Ensure SELinux is installed"), but SLES 16 uses AppArmor as its mandatory access control framework. The role maps those IDs to AppArmor tasks (`apparmor`, `aa-enforce`, GRUB `apparmor=1` / `security=apparmor` and related package checks), and the goss audit uses the same IDs with AppArmor tests. This is intentional platform mapping, not missing coverage.
 - 1.2.2.1 returns rc 4 on some installations. This is a SUSE packaging change, fixed by installing the new package `gio-branding-upstream` (done manually, it also asks to remove the old one).
+- 1.2.2.1 updates every package, including Python. On an out-of-date system the zypper module can fail with "cannot import name '_XML_WHITESPACE' from 'xml.dom.minidom'" when it replaces Python mid-task. The update has completed by then; run the playbook again.
 
 ---
 

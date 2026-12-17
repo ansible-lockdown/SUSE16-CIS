@@ -23,7 +23,7 @@ suse16cis_level_1: {{ suse16cis_level_1 }}
 suse16cis_level_2: {{ suse16cis_level_2 }}
 
 # to enable rules that may have IO impact on a system e.g. full filesystem scans or CPU heavy
-run_heavy_tests: true
+run_heavy_tests: {{ audit_run_heavy_tests }}
 
 #  True is BIOS based system else set to false
 {% if suse16cis_legacy_boot is defined %}
@@ -31,6 +31,12 @@ suse16cis_legacy_boot: {{ suse16cis_legacy_boot }}
 {% endif %}
 
 suse16cis_set_boot_pass: {{ suse16cis_set_boot_pass }}
+
+# Controls whose remediation can disrupt a running system are only applied when true
+suse16cis_disruption_high: {{ suse16cis_disruption_high }}
+
+# Running in the EC2 test pipeline
+system_is_ec2: {{ system_is_ec2 }}
 
 ##
 ## Rule-specific switches
@@ -154,7 +160,7 @@ suse16cis_rule_1_7_7: {{ suse16cis_rule_1_7_7 }}
 suse16cis_rule_1_7_8: {{ suse16cis_rule_1_7_8 }}
 suse16cis_rule_1_7_9: {{ suse16cis_rule_1_7_9 }}
 
-# 1.7 Configure GNOME Display Manager
+# 1.8 Configure GNOME Display Manager
 suse16cis_rule_1_8_1: {{ suse16cis_rule_1_8_1 }}
 suse16cis_rule_1_8_2: {{ suse16cis_rule_1_8_2 }}
 suse16cis_rule_1_8_3: {{ suse16cis_rule_1_8_3 }}
@@ -270,7 +276,7 @@ suse16cis_rule_3_3_2_8: {{ suse16cis_rule_3_3_2_8 }}
 
 ## Section 4 Host Based Firewall
 
-# 4.1 single firewall
+# 4.1 Configure firewalld
 suse16cis_rule_4_1_1: {{ suse16cis_rule_4_1_1 }}
 suse16cis_rule_4_1_2: {{ suse16cis_rule_4_1_2 }}
 suse16cis_rule_4_1_3: {{ suse16cis_rule_4_1_3 }}
@@ -279,8 +285,6 @@ suse16cis_rule_4_1_5: {{ suse16cis_rule_4_1_5 }}
 suse16cis_rule_4_1_6: {{ suse16cis_rule_4_1_6 }}
 suse16cis_rule_4_1_7: {{ suse16cis_rule_4_1_7 }}
 suse16cis_rule_4_1_8: {{ suse16cis_rule_4_1_8 }}
-
-# 4.2 Configure UncomplicatedFirewall
 
 ## Section 5 Access Control
 # 5.1 Configure SSH Server
@@ -326,7 +330,7 @@ suse16cis_rule_5_3_2_1_1: {{ suse16cis_rule_5_3_2_1_1 }}
 suse16cis_rule_5_3_2_1_2: {{ suse16cis_rule_5_3_2_1_2 }}
 suse16cis_rule_5_3_2_1_3: {{ suse16cis_rule_5_3_2_1_3 }}
 
-# 5.3.2.2 Configure pam_quality module
+# 5.3.2.2 Configure pam_pwquality module
 suse16cis_rule_5_3_2_2_1: {{ suse16cis_rule_5_3_2_2_1 }}
 suse16cis_rule_5_3_2_2_2: {{ suse16cis_rule_5_3_2_2_2 }}
 suse16cis_rule_5_3_2_2_3: {{ suse16cis_rule_5_3_2_2_3 }}
@@ -335,8 +339,8 @@ suse16cis_rule_5_3_2_2_5: {{ suse16cis_rule_5_3_2_2_5 }}
 suse16cis_rule_5_3_2_2_6: {{ suse16cis_rule_5_3_2_2_6 }}
 suse16cis_rule_5_3_2_2_7: {{ suse16cis_rule_5_3_2_2_7 }}
 
-# 5.3.2.3 Configure pam_history module
-# This are added as part of 5.3.2.4 using jinja2 template
+# 5.3.2.3 Configure pam_pwhistory module
+# These are added as part of 5.3.2.4 using jinja2 template
 suse16cis_rule_5_3_2_3_1: {{ suse16cis_rule_5_3_2_3_1 }}
 suse16cis_rule_5_3_2_3_2: {{ suse16cis_rule_5_3_2_3_2 }}
 suse16cis_rule_5_3_2_3_3: {{ suse16cis_rule_5_3_2_3_3 }}
@@ -366,7 +370,7 @@ suse16cis_rule_5_4_2_6: {{ suse16cis_rule_5_4_2_6 }}
 suse16cis_rule_5_4_2_7: {{ suse16cis_rule_5_4_2_7 }}
 suse16cis_rule_5_4_2_8: {{ suse16cis_rule_5_4_2_8 }}
 
-# 5.4.2 Configure user default environment
+# 5.4.3 Configure user default environment
 suse16cis_rule_5_4_3_1: {{ suse16cis_rule_5_4_3_1 }}
 suse16cis_rule_5_4_3_2: {{ suse16cis_rule_5_4_3_2 }}
 suse16cis_rule_5_4_3_3: {{ suse16cis_rule_5_4_3_3 }}
@@ -535,7 +539,7 @@ suse16cis_screensaver_lock_delay: {{ suse16cis_screensaver_lock_delay }}  # Set 
 # false - this removes the package
 # mask - if a dependency for product so cannot be removed
 # Server Services
-suse16cis_autofs_services: false
+suse16cis_autofs_services: {{ suse16cis_autofs_services }}
 suse16cis_autofs_mask: {{ suse16cis_autofs_mask }}
 suse16cis_avahi_server: {{ suse16cis_avahi_server }}
 suse16cis_avahi_mask: {{ suse16cis_avahi_mask }}
@@ -553,8 +557,6 @@ suse16cis_message_server: {{ suse16cis_message_server }}  # This is for messagin
 suse16cis_message_mask: {{ suse16cis_message_mask }}
 suse16cis_nfs_server: {{ suse16cis_nfs_server }}
 suse16cis_nfs_mask: {{ suse16cis_nfs_mask }}
-suse16cis_nis_server: {{ suse16cis_nis_server }}  # set to mask if nis client required
-suse16cis_nis_mask: {{ suse16cis_nis_mask }}
 suse16cis_print_server: {{ suse16cis_print_server }}  # replaces cups
 suse16cis_print_mask: {{ suse16cis_print_mask }}
 suse16cis_rpc_server: {{ suse16cis_rpc_server }}
@@ -581,11 +583,11 @@ suse16cis_xwindow_server: {{ suse16cis_xwindow_server }}  # will remove mask not
 suse16cis_is_mail_server: {{ suse16cis_is_mail_server }}
 
 # Client Services
-suse16cis_nis_client_required: false  # Same package as NIS server
-suse16cis_tftp_client: false
-suse16cis_telnet_required: false
-suse16cis_ldap_clients_required: false
-suse16cis_ftp_client: false
+suse16cis_nis_client_required: {{ suse16cis_nis_client_required }}  # Same package as NIS server
+suse16cis_tftp_client: {{ suse16cis_tftp_client }}
+suse16cis_telnet_required: {{ suse16cis_telnet_required }}
+suse16cis_ldap_clients_required: {{ suse16cis_ldap_clients_required }}
+suse16cis_ftp_client: {{ suse16cis_ftp_client }}
 
 ## Control 2.3.1.1
 # This variable choses the tool used for time synchronization
@@ -611,10 +613,6 @@ suse16cis_time_servers:
 # are skipped.
 suse16cis_is_router: {{ suse16cis_is_router }}
 
-## IPv4 requirement toggle
-# This variable governs whether ipv4 is enabled or disabled.
-suse16cis_ipv4_required: {{ suse16cis_ipv4_required }}
-
 ## IPv6 requirement toggle
 # This variable governs whether ipv6 is enabled or disabled.
 suse16cis_ipv6_required: {{ suse16cis_ipv6_required }}
@@ -634,9 +632,6 @@ suse16cis_bluetooth_mask: {{ suse16cis_bluetooth_mask }}
 ### Firewall
 suse16cis_firewall: {{ suse16cis_firewall }}
 suse16cis_firewall_package: {{ suse16cis_firewall_package }}
-##### firewalld
-suse16cis_default_zone: {{ suse16cis_default_zone }}
-
 # Zone to be used by the loopback interface
 suse16cis_loopback_zone: {{ suse16cis_loopback_zone }}
 
@@ -644,12 +639,6 @@ suse16cis_loopback_zone: {{ suse16cis_loopback_zone }}
 # This will allow use of drop in files when CIS adopts them.
 suse16cis_sshd_config_file: {{ suse16cis_sshd_config_file }}
 
-suse16cis_sshd_weak_ciphers:
-  - 3des-cbc
-  - aes128-cbc
-  - aes192-cbc
-  - aes256-cbc
-  - chacha20-poly1305@openssh.com
 suse16cis_sshd_weak_kex:
   - diffie-hellman-group1-sha1
   - diffie-hellman-group14-sha1
@@ -718,6 +707,11 @@ suse16cis_use_pam_config: {{ suse16cis_use_pam_config }}
 suse16cis_pass_max_days: {{ suse16cis_pass_max_days }}
 suse16cis_pass_min_days: {{ suse16cis_pass_min_days }}
 suse16cis_pass_warn_age: {{ suse16cis_pass_warn_age }}
+suse16cis_pass_inactive_lock_days: {{ suse16cis_pass_inactive_lock_days }}
+suse16cis_system_users_shell: {{ suse16cis_system_users_shell }}
+suse16cis_force_user_maxdays: {{ suse16cis_force_user_maxdays }}
+suse16cis_force_user_mindays: {{ suse16cis_force_user_mindays }}
+suse16cis_force_user_warnage: {{ suse16cis_force_user_warnage }}
 
 ##
 ## Section 6 Control Variables
@@ -815,6 +809,7 @@ suse16cis_journald_maxfilesec: {{ suse16cis_journald_maxfilesec }}
 
 ## Set if host is a logserver
 suse16cis_remote_log_server: {{ suse16cis_remote_log_server }}
+suse16cis_system_is_log_server: {{ suse16cis_system_is_log_server }}
 
 ## Control 6.2.3.6 - Ensure rsyslog is configured to send logs to a remote log host
 # This variable configures the value of the 'target' parameter to be configured when enabling
@@ -850,35 +845,6 @@ suse16cis_remote_log_retrycount: {{ suse16cis_remote_log_retrycount }}
 # For this value to be reflected in the configuration, the variable which enables the automatic configuration
 # of rsyslog forwarding must be enabled('suse16cis_remote_log_server: true').
 suse16cis_remote_log_queuesize: {{ suse16cis_remote_log_queuesize }}
-
-## Control 6.2.2.1.2 - Ensure systemd-journal-remote is configured
-# 'suse16cis_journal_upload_url' is the ip address to upload the journal entries to
-#  URL value may specify either just the hostname or both the protocol and hostname. 'https' is the default. The port
-#  number may be specified after a colon (":"), otherwise 19532 will be used by default.
-suse16cis_journal_upload_url: '{{ suse16cis_journal_upload_url }}'
-
-## The paths below have the default paths/files, but allow user to create custom paths/filenames
-## Control 6.2.2.1.2 - Ensure systemd-journal-remote is configured
-# The filename in which the correct configuration should be stored in /etc/systemd/journal-upload.conf.d/
-suse16cis_journal_remote_upload_config_file: '{{ suse16cis_journal_remote_upload_config_file }}'
-
-# This variable specifies the path to the private key file used by the remote journal
-# server to authenticate itself to the client. This key is used alongside the server's
-# public certificate to establish secure communication.
-suse16cis_journal_upload_serverkeyfile: '{{ suse16cis_journal_upload_serverkeyfile }}'
-
-## Control 6.2.2.1.2 - Ensure systemd-journal-remote is configured
-# This variable specifies the path to the public certificate file of the remote journal
-# server. This certificate is used to verify the authenticity of the remote server.
-suse16cis_journal_servercertificatefile: '{{ suse16cis_journal_servercertificatefile }}'
-
-## Control 6.2.2.1.2 - Ensure systemd-journal-remote is configured
-# This variable specifies the path to a file containing one or more public certificates
-# of certificate authorities (CAs) that the client trusts. These trusted certificates are used
-# to validate the authenticity of the remote server's certificate.
-suse16cis_journal_trustedcertificatefile: '{{ suse16cis_journal_trustedcertificatefile }}'
-
-# ATTENTION: Uncomment the keyword below when values are set!
 
 # Controls 6.2.2.x journald configuration files
 # Best practice is to use configuration files rather than a default conf.

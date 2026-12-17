@@ -7,6 +7,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - aide
     - patch
     - rule_6.3.1
@@ -66,6 +67,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - aide
     - file_integrity
     - patch
@@ -73,7 +75,9 @@
     - NIST800-53R5_AU-2
   block:
     - name: "6.3.2 | PATCH | Ensure filesystem integrity is regularly checked | cron"
-      when: suse16cis_aide_scan == "cron"
+      when:
+        - suse16cis_aide_scan == "cron"
+        - not ansible_check_mode or 'cron' in ansible_facts['packages'] or 'cronie' in ansible_facts['packages']
       ansible.builtin.cron:
         name: Run AIDE integrity check
         cron_file: "{{ suse16cis_aide_cron_file }}"
@@ -86,13 +90,17 @@
         job: "{{ suse16cis_aide_cron_job }}"
 
     - name: "6.3.2 | PATCH | Ensure filesystem integrity is regularly checked | aidecheck service"
-      when: suse16cis_aide_scan == "timer"
+      when:
+        - suse16cis_aide_scan == "timer"
+        - not ansible_check_mode or 'aide' in ansible_facts['packages']
       ansible.builtin.systemd:
         name: aidecheck.service
         enabled: true
 
     - name: "6.3.2 | PATCH | Ensure filesystem integrity is regularly checked | aidecheck timer"
-      when: suse16cis_aide_scan == "timer"
+      when:
+        - suse16cis_aide_scan == "timer"
+        - not ansible_check_mode or 'aide' in ansible_facts['packages']
       ansible.builtin.systemd:
         name: aidecheck.timer
         state: started
@@ -102,9 +110,11 @@
   when:
     - suse16cis_rule_6_3_3
     - not system_is_ec2
+    - not ansible_check_mode or 'aide' in ansible_facts['packages']
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - aide
     - file_integrity
     - patch

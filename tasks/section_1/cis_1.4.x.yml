@@ -7,16 +7,18 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - grub
     - patch
     - rule_1.4.1
     - NIST800-53R5_AC-3
+  no_log: true
   ansible.builtin.template:
     src: etc/grub.d/00_user.j2
     dest: "{{ suse16cis_grub_user_file }}"
     owner: root
     group: root
-    mode: 'go-w'
+    mode: 'u+rx,go-rwx'
   notify: Grub update
 
 - name: "1.4.2 | PATCH | Ensure access to bootloader config is configured"
@@ -24,15 +26,21 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - grub
     - patch
     - rule_1.4.2
     - NIST800-53R5_NA
-  ansible.builtin.file:
-    path: /boot/grub2/grub.cfg
-    owner: root
-    group: root
-    mode: 'og-rwx'
-    state: touch
-    modification_time: preserve
-    access_time: preserve
+  block:
+    - name: "1.4.2 | AUDIT | Ensure access to bootloader config is configured | Check grub.cfg"
+      ansible.builtin.stat:
+        path: /boot/grub2/grub.cfg
+      register: discovered_grub_cfg
+
+    - name: "1.4.2 | PATCH | Ensure access to bootloader config is configured | Set owner and mode"
+      when: discovered_grub_cfg.stat.exists
+      ansible.builtin.file:
+        path: /boot/grub2/grub.cfg
+        owner: root
+        group: root
+        mode: 'og-rwx'

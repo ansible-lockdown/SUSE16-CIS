@@ -7,6 +7,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ftp
     - rule_2.2.1
@@ -22,6 +23,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - ldap
     - rule_2.2.2
@@ -38,6 +40,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ldap
     - rule_2.2.3
@@ -53,6 +56,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - telnet
     - rule_2.2.4
@@ -68,6 +72,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - tftp
     - rule_2.2.5

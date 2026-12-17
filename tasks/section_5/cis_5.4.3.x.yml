@@ -5,6 +5,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - shells
     - rule_5.4.3.1
@@ -15,14 +16,15 @@
     - NIST800-53R5_IA-5
   ansible.builtin.replace:
     path: /etc/shells
-    regexp: nologin
-    replace: ""
+    regexp: '^([ \t]*[^#\s].*nologin.*)$'
+    replace: '# \1'
 
 - name: "5.4.3.2 | PATCH | Ensure default user shell timeout is configured"
   when: suse16cis_rule_5_4_3_2
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - shell
     - rule_5.4.3.2
@@ -39,58 +41,87 @@
   loop:
     - { path: "{{ suse16cis_shell_session_file }}", state: present }
     - { path: /etc/profile, state: "{{ (suse16cis_shell_session_file == '/etc/profile') | ternary('present', 'absent') }}" }
-  loop_control:
-    label: "{{ item }}"
 
 - name: "5.4.3.3 | PATCH | Ensure default user umask in /etc/login.defs is configured"
   when: suse16cis_rule_5_4_3_3
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - umask
     - rule_5.4.3.3
     - NIST800-53R5_AC-3
     - NIST800-53R5_MP-2
   block:
-    - name: "5.4.3.3 | PATCH | Ensure default user umask in /etc/login.defs is configured | set files"
-      ansible.builtin.replace:
-        path: "{{ item.path }}"
-        regexp: (?i)(umask\s+\d*)
-        replace: "{{ item.line }} {{ suse16cis_bash_umask }}"
-      loop:
-        - { path: "/etc/profile", line: "umask" }
-        - { path: "/etc/login.defs", line: "UMASK" }
+    - name: "5.4.3.3 | AUDIT | Ensure default user umask in /etc/login.defs is configured | Check for /etc/login.defs"
+      ansible.builtin.stat:
+        path: /etc/login.defs
+      register: discovered_etc_login_defs_umask
 
-    - name: "5.4.3.3 | PATCH | Ensure default user umask in /etc/login.defs is configured | search for .sh files"
-      ansible.builtin.find:
-        paths: /etc/profile.d/
-        patterns: "*.sh"
-        excludes: "60-default_umask.sh"
-      register: discovered_profile_scripts
+    - name: "5.4.3.3 | PATCH | Ensure default user umask in /etc/login.defs is configured | Copy the vendor login.defs"
+      when: not discovered_etc_login_defs_umask.stat.exists
+      ansible.builtin.copy:
+        src: /usr/etc/login.defs
+        dest: /etc/login.defs
+        remote_src: true
+        force: false
+        owner: root
+        group: root
+        mode: 'u-x,go-wx'
 
-    - name: "5.4.3.3 | PATCH | Ensure default user umask in /etc/login.defs is configured | remove setting elsewhere"
-      ansible.builtin.replace:
-        path: "{{ item.path }}"
-        regexp: '(?i)^(\s*umask\s+\d+.*)$'
-        replace: '# \1'
-      loop: "{{ discovered_profile_scripts.files }}"
-      loop_control:
-        label: "{{ item.path }}"
+    - name: "5.4.3.3 | PATCH | Ensure default user umask in /etc/login.defs is configured | Set UMASK"
+      ansible.builtin.lineinfile:
+        path: /etc/login.defs
+        regexp: '^\s*UMASK\s+'
+        line: "UMASK {{ suse16cis_bash_umask }}"
+        create: true
+        owner: root
+        group: root
+        mode: 'u-x,go-wx'
 
 - name: "5.4.3.4 | PATCH | Ensure default user umask in /etc/profile.d is configured"
   when: suse16cis_rule_5_4_3_4
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - umask
     - rule_5.4.3.4
     - NIST800-53R5_AC-3
     - NIST800-53R5_MP-2
-  ansible.builtin.lineinfile:
-    path: /etc/profile.d/60-default_umask.sh
-    regexp: (?i)^\s*umask\b
-    line: "umask {{ suse16cis_bash_umask }}"
-    create: true
-    mode: 'u-x,go-wx'
+  block:
+    - name: "5.4.3.4 | AUDIT | Ensure default user umask in /etc/profile.d is configured | Check for /etc/profile"
+      ansible.builtin.stat:
+        path: /etc/profile
+      register: discovered_etc_profile
+
+    - name: "5.4.3.4 | PATCH | Ensure default user umask in /etc/profile.d is configured | Tighten weak umask in /etc/profile"
+      when: discovered_etc_profile.stat.exists
+      ansible.builtin.replace:
+        path: /etc/profile
+        regexp: '(?i)^([ \t]*umask[ \t]+)(?!(?:0?[0-7][2367]7|u=[rwx]{0,3},g=[rx]{0,2},o=)(?:[\s#;]|$))[^\s#;]+'
+        replace: '\g<1>{{ suse16cis_bash_umask }}'
+
+    - name: "5.4.3.4 | AUDIT | Ensure default user umask in /etc/profile.d is configured | search for .sh files"
+      ansible.builtin.find:
+        paths: /etc/profile.d/
+        patterns: "*.sh"
+        excludes: "60-default_umask.sh"
+      register: discovered_profile_scripts
+
+    - name: "5.4.3.4 | PATCH | Ensure default user umask in /etc/profile.d is configured | remove setting elsewhere"
+      ansible.builtin.replace:
+        path: "{{ item.path }}"
+        regexp: '(?i)^([ \t]*umask[ \t]+\d+.*)$'
+        replace: '# \1'
+      loop: "{{ discovered_profile_scripts.files }}"
+
+    - name: "5.4.3.4 | PATCH | Ensure default user umask in /etc/profile.d is configured | Set umask"
+      ansible.builtin.lineinfile:
+        path: /etc/profile.d/60-default_umask.sh
+        regexp: (?i)^\s*umask\b
+        line: "umask {{ suse16cis_bash_umask }}"
+        create: true
+        mode: 'u-x,go-wx'

@@ -5,6 +5,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - banner
     - patch
     - rule_1.7.1
@@ -34,14 +35,13 @@
         - { regexp: '(session\s+optional\s+pam_motd.so\s+motd=/run/motd.dynamic)', line: '# \1' }
         - { regexp: '(session\s+optional\s+pam_motd.so noupdate)', line: '# \1' }
         - { regexp: '# Pam_motd.so disabled for CIS benchmark', line: '# Pam_motd.so disabled for CIS benchmark' }
-      loop_control:
-        label: "{{ item }}"
 
 - name: "1.7.2 | PATCH | Ensure /etc/issue is configured"
   when: suse16cis_rule_1_7_2
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.7.2
     - NIST800-53R5_CM-1
@@ -59,6 +59,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - banner
     - patch
     - rule_1.7.3
@@ -77,6 +78,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - banner
     - patch
     - rule_1.7.4
@@ -97,14 +99,13 @@
         regexp: '^(\s*session\s+(?:required|optional)\s+pam_motd\.so\b.*\bmotd=.*)$'
         replace: '# \1'
       loop: "{{ discovered_pam_motd_files.files }}"
-      loop_control:
-        label: "{{ item.path }}"
 
 - name: "1.7.5 | PATCH | Ensure sshd warning Banner is configured"
   when: suse16cis_rule_1_7_5
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - banner
     - patch
     - rule_1.7.5
@@ -113,7 +114,7 @@
     - name: "1.7.5 | AUDIT | Ensure sshd warning Banner is configured | Discover banner file"
       ansible.builtin.shell: |
         set -o pipefail
-        sshd -T 2>/dev/null | awk '$1 == "banner" {print $2}'
+        sshd -T 2>/dev/null | awk 'tolower($1) == "banner" {print $2}'
       changed_when: false
       failed_when: false
       check_mode: false
@@ -127,7 +128,7 @@
         - discovered_sshd_banner_file.stdout | trim != 'none'
       ansible.builtin.replace:
         path: "{{ discovered_sshd_banner_file.stdout | trim }}"
-        regexp: "(\\\\v|\\\\r|\\\\m|\\\\s|{{ ansible_facts['distribution'] }})"
+        regexp: "(?i)(\\\\v|\\\\r|\\\\m|\\\\s|{{ ansible_facts['distribution'] | regex_escape }})"
         replace: ''
 
 - name: "1.7.6 | PATCH | Ensure access to /etc/motd is configured"
@@ -135,56 +136,82 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - perms
     - patch
     - rule_1.7.6
     - NIST800-53R5_AC-3
     - NIST800-53R5_MP-2
-  ansible.builtin.file:
-    path: /etc/motd
-    owner: root
-    group: root
-    mode: 'u-x,go-wx'
-    state: file
-  failed_when: false
+  block:
+    - name: "1.7.6 | AUDIT | Ensure access to /etc/motd is configured | Check motd"
+      ansible.builtin.stat:
+        path: /etc/motd
+      register: discovered_motd_file
+
+    - name: "1.7.6 | PATCH | Ensure access to /etc/motd is configured | Set owner and mode"
+      when: discovered_motd_file.stat.exists
+      ansible.builtin.file:
+        path: /etc/motd
+        owner: root
+        group: root
+        mode: 'u-x,go-wx'
 
 - name: "1.7.7 | PATCH | Ensure access to /etc/issue is configured"
   when: suse16cis_rule_1_7_7
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - perms
     - patch
     - rule_1.7.7
     - NIST800-53R5_AC-3
     - NIST800-53R5_MP-2
-  ansible.builtin.file:
-    path: /etc/issue
-    owner: root
-    group: root
-    mode: 'u-x,go-wx'
+  block:
+    - name: "1.7.7 | AUDIT | Ensure access to /etc/issue is configured | Check issue"
+      ansible.builtin.stat:
+        path: /etc/issue
+      register: discovered_issue_file
+
+    - name: "1.7.7 | PATCH | Ensure access to /etc/issue is configured | Set owner and mode"
+      when: discovered_issue_file.stat.exists
+      ansible.builtin.file:
+        path: /etc/issue
+        owner: root
+        group: root
+        mode: 'u-x,go-wx'
 
 - name: "1.7.8 | PATCH | Ensure access to /etc/issue.net is configured"
   when: suse16cis_rule_1_7_8
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - perms
     - patch
     - rule_1.7.8
     - NIST800-53R5_AC-3
     - NIST800-53R5_MP-2
-  ansible.builtin.file:
-    path: /etc/issue.net
-    owner: root
-    group: root
-    mode: 'u-x,go-wx'
+  block:
+    - name: "1.7.8 | AUDIT | Ensure access to /etc/issue.net is configured | Check issue.net"
+      ansible.builtin.stat:
+        path: /etc/issue.net
+      register: discovered_issue_net_file
+
+    - name: "1.7.8 | PATCH | Ensure access to /etc/issue.net is configured | Set owner and mode"
+      when: discovered_issue_net_file.stat.exists
+      ansible.builtin.file:
+        path: /etc/issue.net
+        owner: root
+        group: root
+        mode: 'u-x,go-wx'
 
 - name: "1.7.9 | PATCH | Ensure access to sshd warning banner is configured"
   when: suse16cis_rule_1_7_9
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - perms
     - patch
     - rule_1.7.9
@@ -192,9 +219,10 @@
     - name: "1.7.9 | PATCH | Ensure access to sshd warning banner is configured | Get banner path"
       ansible.builtin.shell: |
         set -o pipefail
-        sshd -T 2>/dev/null | awk '/^banner /{print $2}'
+        sshd -T 2>/dev/null | awk 'tolower($1) == "banner" {print $2}'
       changed_when: false
       failed_when: false
+      check_mode: false
       args:
         executable: "{{ suse16cis_shell_executable }}"
       register: discovered_sshd_banner_path

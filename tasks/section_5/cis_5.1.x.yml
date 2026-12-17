@@ -5,6 +5,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - permissions
@@ -12,30 +13,38 @@
     - NIST800-53R5_AC-3
     - NIST800-53R5_MP-2
   block:
-    - name: "5.1.1 | AUDIT | Ensure access to sshd_config files is configured | find all config files"
+    - name: "5.1.1 | AUDIT | Ensure access to sshd_config files is configured | Find sshd_config files"
+      ansible.builtin.find:
+        paths:
+          - /etc/ssh
+          - /usr/etc/ssh
+        patterns: sshd_config
+        file_type: file
+      register: discovered_sshd_config_main
+
+    - name: "5.1.1 | AUDIT | Ensure access to sshd_config files is configured | Find sshd_config.d drop-ins"
       ansible.builtin.find:
         paths:
           - /etc/ssh/sshd_config.d
           - /usr/etc/ssh/sshd_config.d
         patterns: '*.conf'
+        file_type: file
       register: discovered_sshd_config
 
     - name: "5.1.1 | PATCH | Ensure access to sshd_config files is configured | Set permissions on sshd_config"
-      when: item.path is defined
       ansible.builtin.file:
         path: "{{ item.path }}"
         owner: root
         group: root
         mode: 'u-x,go-rwx'
-      failed_when: discovered_sshd_config_permissions.state not in '[ file, absent ]'
-      register: discovered_sshd_config_permissions
-      loop: "{{ discovered_sshd_config.files + [{'path': '/etc/ssh/sshd_config'}, {'path': '/usr/etc/ssh/sshd_config'}] }}"
+      loop: "{{ discovered_sshd_config_main.files + discovered_sshd_config.files }}"
 
 - name: "5.1.2 | PATCH | Ensure access to SSH private host key files is configured"
   when: suse16cis_rule_5_1_2
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - permissions
@@ -58,14 +67,13 @@
         group: root
         mode: 'u-x,go-rwx'
       loop: "{{ discovered_ssh_private_host_key.files }}"
-      loop_control:
-        label: "{{ item.path }}"
 
 - name: "5.1.3 | PATCH | Ensure access to SSH public host key files is configured"
   when: suse16cis_rule_5_1_3
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.3
@@ -87,14 +95,234 @@
         group: root
         mode: 'u-x,go-wx'
       loop: "{{ discovered_ssh_public_host_key.files }}"
-      loop_control:
-        label: "{{ item.path }}"
+
+- name: "5.1.x | AUDIT | Check for an administrator sshd_config file"
+  when:
+    - suse16cis_rule_5_1_4 or suse16cis_rule_5_1_5 or suse16cis_rule_5_1_7 or suse16cis_rule_5_1_8 or suse16cis_rule_5_1_9 or suse16cis_rule_5_1_10 or suse16cis_rule_5_1_11 or suse16cis_rule_5_1_12 or suse16cis_rule_5_1_13 or suse16cis_rule_5_1_14 or suse16cis_rule_5_1_15 or suse16cis_rule_5_1_16 or suse16cis_rule_5_1_17 or suse16cis_rule_5_1_18 or suse16cis_rule_5_1_19 or suse16cis_rule_5_1_20 or suse16cis_rule_5_1_21 or suse16cis_rule_5_1_22 or suse16cis_rule_5_1_24
+    - suse16cis_sshd_config_file is not match('/etc/ssh/sshd_config\\.d/')
+  tags:
+    - level1-server
+    - level1-workstation
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - ssh
+    - crypto
+    - rule_5.1.4
+    - rule_5.1.5
+    - rule_5.1.7
+    - rule_5.1.8
+    - rule_5.1.9
+    - rule_5.1.10
+    - rule_5.1.11
+    - rule_5.1.12
+    - rule_5.1.13
+    - rule_5.1.14
+    - rule_5.1.15
+    - rule_5.1.16
+    - rule_5.1.17
+    - rule_5.1.18
+    - rule_5.1.19
+    - rule_5.1.20
+    - rule_5.1.21
+    - rule_5.1.22
+    - rule_5.1.24
+    - NIST800-53R5_AC-3
+    - NIST800-53R5_AC-6
+    - NIST800-53R5_AU-12
+    - NIST800-53R5_AU-3
+    - NIST800-53R5_CM-1
+    - NIST800-53R5_CM-2
+    - NIST800-53R5_CM-6
+    - NIST800-53R5_CM-7
+    - NIST800-53R5_IA-5
+    - NIST800-53R5_MP-2
+    - NIST800-53R5_SC-8
+    - NIST800-53R5_SI-5
+  ansible.builtin.stat:
+    path: "{{ suse16cis_sshd_config_file }}"
+  register: discovered_sshd_main_config
+
+- name: "5.1.x | PATCH | Ensure sshd_config includes sshd_config.d drop-ins"
+  when:
+    - suse16cis_rule_5_1_4 or suse16cis_rule_5_1_5 or suse16cis_rule_5_1_7 or suse16cis_rule_5_1_8 or suse16cis_rule_5_1_9 or suse16cis_rule_5_1_10 or suse16cis_rule_5_1_11 or suse16cis_rule_5_1_12 or suse16cis_rule_5_1_13 or suse16cis_rule_5_1_14 or suse16cis_rule_5_1_15 or suse16cis_rule_5_1_16 or suse16cis_rule_5_1_17 or suse16cis_rule_5_1_18 or suse16cis_rule_5_1_19 or suse16cis_rule_5_1_20 or suse16cis_rule_5_1_21 or suse16cis_rule_5_1_22 or suse16cis_rule_5_1_24
+    - discovered_sshd_main_config.stat.exists | default(false)
+  tags:
+    - level1-server
+    - level1-workstation
+    - level2-server
+    - level2-workstation
+    - automated
+    - patch
+    - ssh
+    - crypto
+    - rule_5.1.4
+    - rule_5.1.5
+    - rule_5.1.7
+    - rule_5.1.8
+    - rule_5.1.9
+    - rule_5.1.10
+    - rule_5.1.11
+    - rule_5.1.12
+    - rule_5.1.13
+    - rule_5.1.14
+    - rule_5.1.15
+    - rule_5.1.16
+    - rule_5.1.17
+    - rule_5.1.18
+    - rule_5.1.19
+    - rule_5.1.20
+    - rule_5.1.21
+    - rule_5.1.22
+    - rule_5.1.24
+    - NIST800-53R5_AC-3
+    - NIST800-53R5_AC-6
+    - NIST800-53R5_AU-12
+    - NIST800-53R5_AU-3
+    - NIST800-53R5_CM-1
+    - NIST800-53R5_CM-2
+    - NIST800-53R5_CM-6
+    - NIST800-53R5_CM-7
+    - NIST800-53R5_IA-5
+    - NIST800-53R5_MP-2
+    - NIST800-53R5_SC-8
+    - NIST800-53R5_SI-5
+  ansible.builtin.lineinfile:
+    path: "{{ suse16cis_sshd_config_file }}"
+    regexp: '^\s*Include\s+/etc/ssh/sshd_config\.d/\*\.conf'
+    line: 'Include /etc/ssh/sshd_config.d/*.conf'
+    insertbefore: BOF
+    validate: sshd -t -f %s
+  notify: Restart sshd
+
+- name: "5.1.x | PATCH | Comment out CIS-managed sshd settings above the Include line so the drop-in applies"
+  when:
+    - discovered_sshd_main_config.stat.exists | default(false)
+    - ansible_skip_tags | intersect(item.tags) | length == 0
+    - "'all' in ansible_run_tags or ansible_run_tags | intersect(item.tags) | length > 0"
+  tags:
+    - level1-server
+    - level1-workstation
+    - level2-server
+    - automated
+    - patch
+    - ssh
+    - crypto
+    - rule_5.1.4
+    - rule_5.1.5
+    - rule_5.1.7
+    - rule_5.1.8
+    - rule_5.1.9
+    - rule_5.1.10
+    - rule_5.1.11
+    - rule_5.1.12
+    - rule_5.1.13
+    - rule_5.1.14
+    - rule_5.1.15
+    - rule_5.1.16
+    - rule_5.1.17
+    - rule_5.1.18
+    - rule_5.1.19
+    - rule_5.1.20
+    - rule_5.1.21
+    - rule_5.1.22
+    - NIST800-53R5_AC-3
+    - NIST800-53R5_AC-6
+    - NIST800-53R5_AU-12
+    - NIST800-53R5_AU-3
+    - NIST800-53R5_CM-1
+    - NIST800-53R5_CM-2
+    - NIST800-53R5_CM-6
+    - NIST800-53R5_CM-7
+    - NIST800-53R5_IA-5
+    - NIST800-53R5_MP-2
+    - NIST800-53R5_SC-8
+    - NIST800-53R5_SI-5
+  ansible.builtin.replace:
+    path: "{{ suse16cis_sshd_config_file }}"
+    regexp: '(?i)^([ \t]*{{ item.key }}[ \t=].*)$'
+    replace: '# \1'
+    after: '\A'
+    before: '\n[ \t]*Include[ \t]+/etc/ssh/sshd_config\.d/'
+    validate: sshd -t -f %s
+  vars:
+    suse16cis_sshd_cis_keywords:
+      - key: AllowUsers
+        enabled: "{{ suse16cis_rule_5_1_4 and suse16cis_sshd_allow_users | length > 0 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.4, NIST800-53R5_AC-3, NIST800-53R5_MP-2]
+      - key: AllowGroups
+        enabled: "{{ suse16cis_rule_5_1_4 and suse16cis_sshd_allow_groups | length > 0 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.4, NIST800-53R5_AC-3, NIST800-53R5_MP-2]
+      - key: DenyUsers
+        enabled: "{{ suse16cis_rule_5_1_4 and suse16cis_sshd_deny_users | length > 0 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.4, NIST800-53R5_AC-3, NIST800-53R5_MP-2]
+      - key: DenyGroups
+        enabled: "{{ suse16cis_rule_5_1_4 and suse16cis_sshd_deny_groups | length > 0 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.4, NIST800-53R5_AC-3, NIST800-53R5_MP-2]
+      - key: Banner
+        enabled: "{{ suse16cis_rule_5_1_5 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.5, NIST800-53R5_CM-1, NIST800-53R5_CM-2, NIST800-53R5_CM-6, NIST800-53R5_CM-7, NIST800-53R5_IA-5]
+      - key: ClientAliveInterval
+        enabled: "{{ suse16cis_rule_5_1_7 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.7, NIST800-53R5_CM-1, NIST800-53R5_CM-2, NIST800-53R5_CM-6, NIST800-53R5_CM-7, NIST800-53R5_IA-5]
+      - key: ClientAliveCountMax
+        enabled: "{{ suse16cis_rule_5_1_7 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.7, NIST800-53R5_CM-1, NIST800-53R5_CM-2, NIST800-53R5_CM-6, NIST800-53R5_CM-7, NIST800-53R5_IA-5]
+      - key: DisableForwarding
+        enabled: "{{ suse16cis_rule_5_1_8 }}"
+        tags: [level2-server, level1-workstation, automated, patch, ssh, rule_5.1.8, NIST800-53R5_CM-7]
+      - key: GSSAPIAuthentication
+        enabled: "{{ suse16cis_rule_5_1_9 }}"
+        tags: [level2-server, level1-workstation, automated, patch, ssh, rule_5.1.9, NIST800-53R5_CM-1, NIST800-53R5_CM-2, NIST800-53R5_CM-6, NIST800-53R5_CM-7, NIST800-53R5_IA-5]
+      - key: HostbasedAuthentication
+        enabled: "{{ suse16cis_rule_5_1_10 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.10, NIST800-53R5_CM-1, NIST800-53R5_CM-2, NIST800-53R5_CM-6, NIST800-53R5_CM-7, NIST800-53R5_IA-5]
+      - key: IgnoreRhosts
+        enabled: "{{ suse16cis_rule_5_1_11 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.11, NIST800-53R5_CM-1, NIST800-53R5_CM-2, NIST800-53R5_CM-6, NIST800-53R5_CM-7, NIST800-53R5_IA-5]
+      - key: KexAlgorithms
+        enabled: "{{ suse16cis_rule_5_1_12 }}"
+        tags: [level1-server, level1-workstation, automated, patch, crypto, rule_5.1.12, NIST800-53R5_SC-8]
+      - key: LoginGraceTime
+        enabled: "{{ suse16cis_rule_5_1_13 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.13, NIST800-53R5_CM-6]
+      - key: LogLevel
+        enabled: "{{ suse16cis_rule_5_1_14 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.14, NIST800-53R5_AU-3, NIST800-53R5_AU-12, NIST800-53R5_SI-5]
+      - key: MACs
+        enabled: "{{ suse16cis_rule_5_1_15 }}"
+        tags: [level1-server, level1-workstation, automated, patch, crypto, rule_5.1.15, NIST800-53R5_SC-8]
+      - key: MaxAuthTries
+        enabled: "{{ suse16cis_rule_5_1_16 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.16, NIST800-53R5_AU-3]
+      - key: MaxStartups
+        enabled: "{{ suse16cis_rule_5_1_17 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.17, NIST800-53R5_CM-1, NIST800-53R5_CM-2, NIST800-53R5_CM-6, NIST800-53R5_CM-7, NIST800-53R5_IA-5]
+      - key: MaxSessions
+        enabled: "{{ suse16cis_rule_5_1_18 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.18, NIST800-53R5_CM-1, NIST800-53R5_CM-2, NIST800-53R5_CM-6, NIST800-53R5_CM-7, NIST800-53R5_IA-5]
+      - key: PermitEmptyPasswords
+        enabled: "{{ suse16cis_rule_5_1_19 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.19, NIST800-53R5_CM-1, NIST800-53R5_CM-2, NIST800-53R5_CM-6, NIST800-53R5_CM-7, NIST800-53R5_IA-5]
+      - key: PermitRootLogin
+        enabled: "{{ suse16cis_rule_5_1_20 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.20, NIST800-53R5_AC-6]
+      - key: PermitUserEnvironment
+        enabled: "{{ suse16cis_rule_5_1_21 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.21, NIST800-53R5_CM-1, NIST800-53R5_CM-2, NIST800-53R5_CM-6, NIST800-53R5_CM-7, NIST800-53R5_IA-5]
+      - key: UsePAM
+        enabled: "{{ suse16cis_rule_5_1_22 }}"
+        tags: [level1-server, level1-workstation, automated, patch, ssh, rule_5.1.22, NIST800-53R5_CM-1, NIST800-53R5_CM-2, NIST800-53R5_CM-6, NIST800-53R5_CM-7, NIST800-53R5_IA-5]
+  loop: "{{ suse16cis_sshd_cis_keywords | selectattr('enabled') | list }}"
+  notify: Restart sshd
 
 - name: "5.1.4 | PATCH | Ensure sshd access is configured"
   when: suse16cis_rule_5_1_4
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.4
@@ -104,7 +332,7 @@
     - name: "5.1.4 | PATCH | Ensure sshd access is configured | Add line to sshd_config for allowusers"
       when: "suse16cis_sshd_allow_users | length > 0"
       ansible.builtin.lineinfile:
-        path: /etc/ssh/sshd_config.d/allow_users.conf
+        path: "{{ suse16cis_sshd_cis_conf }}"
         regexp: "^AllowUsers"
         line: "AllowUsers {{ suse16cis_sshd_allow_users }}"
         create: true
@@ -117,7 +345,7 @@
     - name: "5.1.4 | PATCH | Ensure sshd access is configured | Add line to sshd_config for allowgroups"
       when: "suse16cis_sshd_allow_groups | length > 0"
       ansible.builtin.lineinfile:
-        path: /etc/ssh/sshd_config.d/allow_groups.conf
+        path: "{{ suse16cis_sshd_cis_conf }}"
         regexp: "^AllowGroups"
         line: "AllowGroups {{ suse16cis_sshd_allow_groups }}"
         create: true
@@ -130,7 +358,7 @@
     - name: "5.1.4 | PATCH | Ensure sshd access is configured | Add line to sshd_config for denyusers"
       when: "suse16cis_sshd_deny_users | length > 0"
       ansible.builtin.lineinfile:
-        path: /etc/ssh/sshd_config.d/deny_users.conf
+        path: "{{ suse16cis_sshd_cis_conf }}"
         regexp: "^DenyUsers"
         line: "DenyUsers {{ suse16cis_sshd_deny_users }}"
         create: true
@@ -143,7 +371,7 @@
     - name: "5.1.4 | PATCH | Ensure sshd access is configured | Add line to sshd_config for denygroups"
       when: "suse16cis_sshd_deny_groups | length > 0"
       ansible.builtin.lineinfile:
-        path: /etc/ssh/sshd_config.d/deny_groups.conf
+        path: "{{ suse16cis_sshd_cis_conf }}"
         regexp: "^DenyGroups"
         line: "DenyGroups {{ suse16cis_sshd_deny_groups }}"
         create: true
@@ -158,6 +386,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.5
@@ -167,7 +396,7 @@
     - NIST800-53R5_CM-7
     - NIST800-53R5_IA-5
   ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config.d/banner.conf
+    path: "{{ suse16cis_sshd_cis_conf }}"
     regexp: '^Banner'
     line: 'Banner /etc/issue.net'
     create: true
@@ -200,16 +429,22 @@
       notify:
         - Update Crypto Policy
         - Set Crypto Policy
+      register: discovered_5_1_6_no_sshweakciphers_template
 
     - name: "5.1.6 | PATCH | Ensure sshd Ciphers are configured | submodule to crypto policy modules"
       ansible.builtin.set_fact:
         suse16cis_crypto_policy_module: "{{ suse16cis_crypto_policy_module + ':NO-SSHWEAKCIPHERS' }}"
+      changed_when: discovered_5_1_6_no_sshweakciphers_template is changed or (discovered_system_wide_crypto_policy.stdout is defined and 'NO-SSHWEAKCIPHERS' not in discovered_system_wide_crypto_policy.stdout)  # noqa: no-handler
+      notify:
+        - Update Crypto Policy
+        - Set Crypto Policy
 
 - name: "5.1.7 | PATCH | Ensure sshd ClientAliveInterval and ClientAliveCountMax are configured"
   when: suse16cis_rule_5_1_7
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.7
@@ -221,7 +456,7 @@
   block:
     - name: "5.1.7 | PATCH | Ensure sshd ClientAliveInterval and ClientAliveCountMax are configured | Add line in sshd_config for ClientAliveInterval"
       ansible.builtin.lineinfile:
-        path: /etc/ssh/sshd_config.d/client_alive.conf
+        path: "{{ suse16cis_sshd_cis_conf }}"
         regexp: '^ClientAliveInterval'
         line: "ClientAliveInterval {{ suse16cis_sshd_client_alive_interval }}"
         create: true
@@ -233,9 +468,13 @@
 
     - name: "5.1.7 | PATCH | Ensure sshd ClientAliveInterval and ClientAliveCountMax are configured | Ensure SSH ClientAliveCountMax set to <= 3"
       ansible.builtin.lineinfile:
-        path: /etc/ssh/sshd_config.d/client_alive.conf
+        path: "{{ suse16cis_sshd_cis_conf }}"
         regexp: '^ClientAliveCountMax'
         line: "ClientAliveCountMax {{ suse16cis_sshd_client_alive_count_max }}"
+        create: true
+        owner: root
+        group: root
+        mode: 'u-x,go-rwx'
         validate: sshd -t -f %s
       notify: Restart sshd
 
@@ -244,12 +483,13 @@
   tags:
     - level2-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.8
     - NIST800-53R5_CM-7
   ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config.d/forwarding.conf
+    path: "{{ suse16cis_sshd_cis_conf }}"
     regexp: ^(#|)\s*DisableForwarding
     line: 'DisableForwarding yes'
     create: true
@@ -264,6 +504,7 @@
   tags:
     - level2-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.9
@@ -273,7 +514,7 @@
     - NIST800-53R5_CM-7
     - NIST800-53R5_IA-5
   ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config.d/gssapi_auth.conf
+    path: "{{ suse16cis_sshd_cis_conf }}"
     regexp: (?i)^(#|)\s*GSSAPIAuthentication
     line: GSSAPIAuthentication no
     create: true
@@ -288,6 +529,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.10
@@ -297,7 +539,7 @@
     - NIST800-53R5_CM-7
     - NIST800-53R5_IA-5
   ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config.d/hostbased_auth.conf
+    path: "{{ suse16cis_sshd_cis_conf }}"
     regexp: (?i)^(#|)\s*HostbasedAuthentication
     line: 'HostbasedAuthentication no'
     create: true
@@ -312,6 +554,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.11
@@ -321,7 +564,7 @@
     - NIST800-53R5_CM-7
     - NIST800-53R5_IA-5
   ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config.d/ignore_rhosts.conf
+    path: "{{ suse16cis_sshd_cis_conf }}"
     regexp: (?i)^(#|)\s*IgnoreRhosts
     line: 'IgnoreRhosts yes'
     create: true
@@ -332,9 +575,7 @@
   notify: Restart sshd
 
 - name: "5.1.12 | PATCH | Ensure sshd KexAlgorithms is configured"
-  when:
-    - suse16cis_rule_5_1_12
-    - "'NO-SHA1' not in suse16cis_crypto_policy_module"
+  when: suse16cis_rule_5_1_12
   tags:
     - level1-server
     - level1-workstation
@@ -345,6 +586,7 @@
     - NIST800-53R5_SC-8
   block:
     - name: "5.1.12 | PATCH | Ensure sshd KexAlgorithms is configured | Add submodule exclusion"
+      when: "'NO-SHA1' not in suse16cis_crypto_policy_module"
       ansible.builtin.template:
         src: etc/crypto-policies/policies/modules/NO-SHA1.pmod.j2
         dest: /etc/crypto-policies/policies/modules/NO-SHA1.pmod
@@ -354,10 +596,11 @@
       notify:
         - Update Crypto Policy
         - Set Crypto Policy
+      register: discovered_5_1_12_no_sha1_template
 
     - name: "5.1.12 | PATCH | Ensure sshd KexAlgorithms is configured | Remove weak kex from ssh config"
       ansible.builtin.lineinfile:
-        path: /etc/ssh/sshd_config.d/kex_algos.conf
+        path: "{{ suse16cis_sshd_cis_conf }}"
         regexp: "^KexAlgorithms"
         line: "KexAlgorithms -{{ suse16cis_sshd_weak_kex | join(',') }}"
         create: true
@@ -368,20 +611,26 @@
       notify: Restart sshd
 
     - name: "5.1.12 | PATCH | Ensure sshd KexAlgorithms is configured | submodule to crypto policy modules"
+      when: "'NO-SHA1' not in suse16cis_crypto_policy_module"
       ansible.builtin.set_fact:
         suse16cis_crypto_policy_module: "{{ suse16cis_crypto_policy_module + ':NO-SHA1' }}"
+      changed_when: discovered_5_1_12_no_sha1_template is changed or (discovered_system_wide_crypto_policy.stdout is defined and 'NO-SHA1' not in discovered_system_wide_crypto_policy.stdout)  # noqa: no-handler
+      notify:
+        - Update Crypto Policy
+        - Set Crypto Policy
 
 - name: "5.1.13 | PATCH | Ensure sshd LoginGraceTime is configured"
   when: suse16cis_rule_5_1_13
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.13
     - NIST800-53R5_CM-6
   ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config.d/login_time.conf
+    path: "{{ suse16cis_sshd_cis_conf }}"
     regexp: (?i)^(#|)\s*LoginGraceTime
     line: "LoginGraceTime {{ suse16cis_sshd_login_grace_time }}"
     create: true
@@ -396,6 +645,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.14
@@ -403,7 +653,7 @@
     - NIST800-53R5_AU-12
     - NIST800-53R5_SI-5
   ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config.d/loglevel.conf
+    path: "{{ suse16cis_sshd_cis_conf }}"
     regexp: (?i)^(#|)\s*LogLevel
     line: 'LogLevel {{ suse16cis_sshd_log_level }}'
     create: true
@@ -414,9 +664,7 @@
   notify: Restart sshd
 
 - name: "5.1.15 | PATCH | Ensure sshd MACs are configured"
-  when:
-    - suse16cis_rule_5_1_15
-    - "'NO-SSHWEAKMACS' not in suse16cis_crypto_policy_module"
+  when: suse16cis_rule_5_1_15
   tags:
     - level1-server
     - level1-workstation
@@ -427,6 +675,7 @@
     - NIST800-53R5_SC-8
   block:
     - name: "5.1.15 | PATCH | Ensure sshd MACs are configured | Add submodule exclusion"
+      when: "'NO-SSHWEAKMACS' not in suse16cis_crypto_policy_module"
       ansible.builtin.template:
         src: etc/crypto-policies/policies/modules/NO-SSHWEAKMACS.pmod.j2
         dest: /etc/crypto-policies/policies/modules/NO-SSHWEAKMACS.pmod
@@ -436,10 +685,11 @@
       notify:
         - Update Crypto Policy
         - Set Crypto Policy
+      register: discovered_5_1_15_no_sshweakmacs_template
 
     - name: "5.1.15 | PATCH | Ensure sshd MACs are configured | Remove weak macs from ssh config"
       ansible.builtin.lineinfile:
-        path: /etc/ssh/sshd_config.d/weak_macs.conf
+        path: "{{ suse16cis_sshd_cis_conf }}"
         regexp: "^MACs"
         line: "MACs -{{ suse16cis_sshd_weak_macs | join(',') }}"
         create: true
@@ -450,20 +700,26 @@
       notify: Restart sshd
 
     - name: "5.1.15 | PATCH | Ensure sshd MACs are configured | submodule to crypto policy modules"
+      when: "'NO-SSHWEAKMACS' not in suse16cis_crypto_policy_module"
       ansible.builtin.set_fact:
         suse16cis_crypto_policy_module: "{{ suse16cis_crypto_policy_module + ':' + 'NO-SSHWEAKMACS' }}"
+      changed_when: discovered_5_1_15_no_sshweakmacs_template is changed or (discovered_system_wide_crypto_policy.stdout is defined and 'NO-SSHWEAKMACS' not in discovered_system_wide_crypto_policy.stdout)  # noqa: no-handler
+      notify:
+        - Update Crypto Policy
+        - Set Crypto Policy
 
 - name: "5.1.16 | PATCH | Ensure sshd MaxAuthTries is configured"
   when: suse16cis_rule_5_1_16
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.16
     - NIST800-53R5_AU-3
   ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config.d/max_auth.conf
+    path: "{{ suse16cis_sshd_cis_conf }}"
     regexp: '^(#)?MaxAuthTries \d'
     line: 'MaxAuthTries {{ suse16cis_sshd_max_auth_tries }}'
     create: true
@@ -478,6 +734,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.17
@@ -487,7 +744,7 @@
     - NIST800-53R5_CM-7
     - NIST800-53R5_IA-5
   ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config.d/max_startups.conf
+    path: "{{ suse16cis_sshd_cis_conf }}"
     regexp: (?i)^(#|)\s*MaxStartups
     line: 'MaxStartups {{ suse16cis_sshd_max_startups }}'
     create: true
@@ -502,6 +759,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.18
@@ -511,7 +769,7 @@
     - NIST800-53R5_CM-7
     - NIST800-53R5_IA-5
   ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config.d/max_sessions.conf
+    path: "{{ suse16cis_sshd_cis_conf }}"
     regexp: (?i)^(#|)\s*MaxSessions
     line: 'MaxSessions {{ suse16cis_sshd_max_sessions }}'
     create: true
@@ -526,6 +784,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.19
@@ -535,7 +794,7 @@
     - NIST800-53R5_CM-7
     - NIST800-53R5_IA-5
   ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config.d/empty_passwords.conf
+    path: "{{ suse16cis_sshd_cis_conf }}"
     regexp: (?i)^(#|)\s*PermitEmptyPasswords
     line: 'PermitEmptyPasswords no'
     create: true
@@ -550,12 +809,13 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.20
     - NIST800-53R5_AC-6
   ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config.d/root_login.conf
+    path: "{{ suse16cis_sshd_cis_conf }}"
     regexp: (?i)^(#|)\s*PermitRootLogin
     line: 'PermitRootLogin no'
     create: true
@@ -570,6 +830,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.21
@@ -579,7 +840,7 @@
     - NIST800-53R5_CM-7
     - NIST800-53R5_IA-5
   ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config.d/permit_userenv.conf
+    path: "{{ suse16cis_sshd_cis_conf }}"
     regexp: (?i)^(#|)\s*PermitUserEnvironment
     line: 'PermitUserEnvironment no'
     create: true
@@ -594,6 +855,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.22
@@ -603,7 +865,7 @@
     - NIST800-53R5_CM-7
     - NIST800-53R5_IA-5
   ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config.d/use_pam.conf
+    path: "{{ suse16cis_sshd_cis_conf }}"
     regexp: (?i)^(#|)\s*UsePAM
     line: 'UsePAM yes'
     create: true
@@ -618,30 +880,61 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.23
   block:
-    - name: "5.1.23 | AUDIT | Ensure sshd post-quantum cryptography key exchange algorithms are configured | Verify sntrup761 kex is available"
-      ansible.builtin.command: sshd -T
+    - name: "5.1.23 | AUDIT | Ensure sshd post-quantum cryptography key exchange algorithms are configured | Get OpenSSH server version"
+      ansible.builtin.shell: |
+        set -o pipefail
+        sshd -V 2>&1 | grep -oP 'OpenSSH_\K[0-9]+\.[0-9]+'
       changed_when: false
+      failed_when: discovered_sshd_version.stdout | length == 0
+      check_mode: false
+      args:
+        executable: "{{ suse16cis_shell_executable }}"
+      register: discovered_sshd_version
+
+    - name: "5.1.23 | AUDIT | Ensure sshd post-quantum cryptography key exchange algorithms are configured | Get KexAlgorithms in use"
+      ansible.builtin.shell: |
+        set -o pipefail
+        sshd -T | awk 'tolower($1)=="kexalgorithms" {print $2}'
+      changed_when: false
+      check_mode: false
+      args:
+        executable: "{{ suse16cis_shell_executable }}"
       register: discovered_sshd_kexalgorithms
 
-    - name: "5.1.23 | AUDIT | Ensure sshd post-quantum cryptography key exchange algorithms are configured | Warn if post-quantum kex missing"
-      when: "'sntrup761x25519-sha512' not in discovered_sshd_kexalgorithms.stdout"
-      ansible.builtin.debug:
-        msg: "Warning!! Post-quantum KexAlgorithm sntrup761x25519-sha512 not present in sshd -T output for control 5.1.23."
+    - name: "5.1.23 | AUDIT | Ensure sshd post-quantum cryptography key exchange algorithms are configured | Set required algorithms for this version"
+      ansible.builtin.set_fact:
+        discovered_sshd_kex_pqc: "{{ ['sntrup761x25519-sha512', 'mlkem768x25519-sha256'] if discovered_sshd_version.stdout is version('9.9', '>=') else (['sntrup761x25519-sha512'] if discovered_sshd_version.stdout is version('8.5', '>=') else []) }}"
 
-    - name: "5.1.23 | AUDIT | Ensure sshd post-quantum cryptography key exchange algorithms are configured | Warn Count"
-      when: "'sntrup761x25519-sha512' not in discovered_sshd_kexalgorithms.stdout"
+    - name: "5.1.23 | WARN | Ensure sshd post-quantum cryptography key exchange algorithms are configured | OpenSSH too old"
+      when: discovered_sshd_kex_pqc | length == 0
+      ansible.builtin.debug:
+        msg: "Warning!! OpenSSH {{ discovered_sshd_version.stdout }} has no post-quantum key exchange algorithm; 8.5 or later is required for 5.1.23"
+
+    - name: "5.1.23 | WARN | Ensure sshd post-quantum cryptography key exchange algorithms are configured | Post-quantum algorithm not in use"
+      when:
+        - discovered_sshd_kex_pqc | length > 0
+        - discovered_sshd_kex_pqc | reject('in', discovered_sshd_kexalgorithms.stdout) | list | length > 0
+      ansible.builtin.debug:
+        msg: "Warning!! sshd KexAlgorithms does not include {{ discovered_sshd_kex_pqc | reject('in', discovered_sshd_kexalgorithms.stdout) | join(', ') }}. Remove it from any KexAlgorithms exclusion or explicit list."
+
+    - name: "5.1.23 | WARN | Ensure sshd post-quantum cryptography key exchange algorithms are configured | Warn Count"
+      when: (discovered_sshd_kex_pqc | length == 0) or (discovered_sshd_kex_pqc | reject('in', discovered_sshd_kexalgorithms.stdout) | list | length > 0)
       ansible.builtin.import_tasks:
         file: warning_facts.yml
+      vars:
+        warn_control_id: '5.1.23'
 
 - name: "5.1.24 | PATCH | Ensure sshd ListenAddress is configured"
   when: suse16cis_rule_5_1_24
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - ssh
     - rule_5.1.24
@@ -649,9 +942,24 @@
     - name: "5.1.24 | PATCH | Ensure sshd ListenAddress is configured | Apply if address configured"
       when: suse16cis_sshd_listen_address | length > 0
       ansible.builtin.lineinfile:
-        path: "{{ suse16cis_sshd_config_file }}"
-        regexp: (?i)^(#|)\s*ListenAddress
+        path: "{{ suse16cis_sshd_cis_conf }}"
+        regexp: '(?i)^ListenAddress\s'
         line: "ListenAddress {{ suse16cis_sshd_listen_address }}"
+        create: true
+        owner: root
+        group: root
+        mode: 'u-x,go-rwx'
+        validate: sshd -t -f %s
+      notify: Restart sshd
+
+    - name: "5.1.24 | PATCH | Ensure sshd ListenAddress is configured | Comment out ListenAddress in sshd_config"
+      when:
+        - suse16cis_sshd_listen_address | length > 0
+        - discovered_sshd_main_config.stat.exists | default(false)
+      ansible.builtin.replace:
+        path: "{{ suse16cis_sshd_config_file }}"
+        regexp: '(?i)^([ \t]*ListenAddress[ \t=].*)$'
+        replace: '# \1'
         validate: sshd -t -f %s
       notify: Restart sshd
 
