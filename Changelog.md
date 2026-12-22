@@ -36,8 +36,6 @@
 - ci: PR pipelines merged into lockdown_workflow.yml
 - ci: each run publishes its result as a pipeline badge
 - ci: test instance destroyed unless debug is enabled
-- ci: subscriber release tag (sub-cisX.Y.Z-rN) created on each merge
-- ci: Dependabot minor and patch updates merged automatically
 - ci: aws-actions/configure-aws-credentials 6.3.3
 - README: pipeline badges read the published results
 
