@@ -20,6 +20,13 @@
     path: /proc/sys/net/ipv6
   register: prelim_ipv6_kernel
 
+- name: "PRELIM | Audit only is not run in check mode, stop the host"
+  when:
+    - audit_only
+    - ansible_check_mode
+  tags: run_audit
+  ansible.builtin.meta: end_host
+
 - name: "PRELIM | Include pre-remediation audit tasks"
   when:
     - run_audit or audit_only

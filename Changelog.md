@@ -5,6 +5,16 @@
 ## CIS Benchmark 1.0.0
 ## December 2026 - QA fixes
 
+- crypto policy handler and 1.6.2 use FIPS on FIPS hosts
+- 1.6.x crypto-policies-scripts installed before the policy is read
+- restart and reload handlers skip services that are not running
+- 5.4.1.1-5.4.1.3 stricter login.defs values kept
+- 5.4.1.5 stricter INACTIVE value kept
+- auditd vendor task,never rules commented out
+- post tasks no longer run for every tag, sysctl update and initrd rebuild tagged sysctl
+- 1.1.1.10 runs the benchmark audit script, warns only when modules need review
+- 6.2.2.4 warning when space_left_action is email and no MTA is installed
+- audit_only in check mode stops the host
 - discovery commands no longer hide errors with failed_when false (main, prelim, 5.4.x, 6.1.1.7, 6.2.4.x, 7.2.x)
 - check mode skips tasks whose package is not installed (chrony, cron, sudo, rsyslog, logrotate, audit, aide, acl)
 - check mode skips 1.5 and 3.3 sysctl tasks without procps, 4.1.2 without firewalld, 6.3.2 aide cron without cron
