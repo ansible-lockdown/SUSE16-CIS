@@ -144,7 +144,7 @@
 
 - name: Update Crypto Policy
   ansible.builtin.set_fact:
-    suse16cis_full_crypto_policy: "{{ ([suse16cis_crypto_policy] + (l_cis_modules | dict2items | map(attribute='key') | select('in', l_wanted_modules) | list) + suse16cis_additional_crypto_policy_module.split(':')) | select | unique | join(':') }}"
+    suse16cis_full_crypto_policy: "{{ (['FIPS' if ansible_facts['fips'] | default(false) else suse16cis_crypto_policy] + (l_cis_modules | dict2items | map(attribute='key') | select('in', l_wanted_modules) | list) + suse16cis_additional_crypto_policy_module.split(':')) | select | unique | join(':') }}"
   vars:
     l_cis_modules:
       NO-SHA1: "{{ suse16cis_rule_1_6_4 or suse16cis_rule_5_1_12 }}"
@@ -164,6 +164,17 @@
     - Set_reboot_required
     - Restart sshd
 
+- name: Gather service facts before a restart or reload
+  ansible.builtin.service_facts:
+  listen:
+    - Reload firewalld
+    - Restart postfix
+    - Restart chronyd
+    - Restart rsyslog
+    - Restart systemd-timesyncd
+    - Restart exim4
+    - Restart sshd
+
 - name: Update dconf
   ansible.builtin.command: dconf update
   changed_when: true
@@ -171,31 +182,37 @@
   listen: Reload dconf
 
 - name: Reload firewalld
-  ansible.builtin.systemd:
+  when: ansible_facts['services']['firewalld.service']['state'] | default('') == 'running'
+  ansible.builtin.systemd_service:
     name: firewalld
     state: reloaded
   listen: Reload firewalld
 
 - name: Restart postfix
-  ansible.builtin.service:
+  when: ansible_facts['services']['postfix.service']['state'] | default('') == 'running'
+  ansible.builtin.systemd_service:
     name: postfix
     state: restarted
 
 - name: Restart chronyd
-  when: not system_is_container
-  ansible.builtin.systemd:
+  when:
+    - not system_is_container
+    - ansible_facts['services']['chronyd.service']['state'] | default('') == 'running'
+  ansible.builtin.systemd_service:
     name: chronyd
     state: restarted
 
 - name: Restart rsyslog
-  when: not ansible_check_mode or 'rsyslog' in ansible_facts['packages']
-  ansible.builtin.systemd:
+  when: ansible_facts['services']['rsyslog.service']['state'] | default('') == 'running'
+  ansible.builtin.systemd_service:
     name: rsyslog
     state: restarted
 
 - name: Restart systemd-timesyncd
-  when: not system_is_container
-  ansible.builtin.systemd:
+  when:
+    - not system_is_container
+    - ansible_facts['services']['systemd-timesyncd.service']['state'] | default('') == 'running'
+  ansible.builtin.systemd_service:
     name: systemd-timesyncd
     state: restarted
 
@@ -205,7 +222,8 @@
     state: restarted
 
 - name: Restart exim4
-  ansible.builtin.systemd:
+  when: ansible_facts['services']['exim4.service']['state'] | default('') == 'running'
+  ansible.builtin.systemd_service:
     name: exim4
     state: restarted
 
@@ -256,7 +274,8 @@
   listen: Restart auditd
 
 - name: Restart sshd
-  ansible.builtin.systemd:
+  when: ansible_facts['services']['sshd.service']['state'] | default('') == 'running'
+  ansible.builtin.systemd_service:
     name: sshd
     state: restarted
 

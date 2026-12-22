@@ -1249,7 +1249,8 @@ suse16cis_auditd_disk_full_action: halt
 suse16cis_auditd_disk_error_action: syslog
 
 # Control 6.2.2.4
-# Wait to do when space left is low.
+# What to do when space left is low.
+# email needs an MTA (/usr/lib/sendmail); without one the role raises a warning and the low space warning is not delivered.
 suse16cis_auditd_space_left_action: email
 suse16cis_auditd_admin_space_left_action: halt
 

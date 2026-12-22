@@ -11,7 +11,9 @@
     - suse16cis_sysctl_update
     - not system_is_container
     - "'procps' in ansible_facts['packages']"
-  tags: always
+  tags:
+    - patch
+    - sysctl
   ansible.builtin.template:
     src: "etc/sysctl.d/{{ item }}.j2"
     dest: "/etc/sysctl.d/{{ item }}"
@@ -26,6 +28,7 @@
     - 60-netipv6_sysctl.conf
 
 - name: Flush handlers
+  tags: always
   ansible.builtin.meta: flush_handlers
 
 - name: POST | Rebuild initrd when its sysctl settings differ from the system

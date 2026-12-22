@@ -411,24 +411,22 @@
     - rule_1.1.1.10
     - NIST800-53R5_CM-7
   block:
-    - name: "1.1.1.10 | AUDIT | Ensure unused filesystems kernel modules are not available | Get mounted filesystem types"
-      ansible.builtin.shell: |
-        set -o pipefail
-        findmnt -klo FSTYPE | sort -u
+    - name: "1.1.1.10 | AUDIT | Ensure unused filesystems kernel modules are not available | Run discovery script"
+      ansible.builtin.script: fs_with_cves.sh
       changed_when: false
+      failed_when: discovered_fs_modules_loaded.rc not in [ 0, 99 ]
       check_mode: false
-      failed_when: discovered_mounted_fs_types.rc != 0
-      args:
-        executable: "{{ suse16cis_shell_executable }}"
-      register: discovered_mounted_fs_types
+      register: discovered_fs_modules_loaded
 
-    - name: "1.1.1.10 | AUDIT | Ensure unused filesystems kernel modules are not available | Display mounted filesystem types"
+    - name: "1.1.1.10 | AUDIT | Ensure unused filesystems kernel modules are not available | Output Warning"
+      when: discovered_fs_modules_loaded.rc == 99
       ansible.builtin.debug:
         msg:
-          - "Warning!! Review mounted filesystem types below. Disable kernel modules for any not required by site policy."
-          - "{{ discovered_mounted_fs_types.stdout_lines }}"
+          - "Warning!! Filesystem kernel modules are loaded or loadable and need review against site policy. This is a manual task"
+          - "{{ discovered_fs_modules_loaded.stdout_lines }}"
 
     - name: "1.1.1.10 | AUDIT | Ensure unused filesystems kernel modules are not available | Warn Count"
+      when: discovered_fs_modules_loaded.rc == 99
       ansible.builtin.import_tasks:
         file: warning_facts.yml
       vars:

@@ -180,7 +180,7 @@
     file: auditd.yml
 
 - name: Run post remediation tasks
-  tags: always
+  tags: post_tasks
   ansible.builtin.import_tasks:
     file: post.yml
 
